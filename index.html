@@ -584,6 +584,7 @@
         </div>
       </div>
       <p id="cfg-invitation" class="invitation">3 voltas no <strong>Kartódromo João Salem</strong> contra os amigos do kart. 🏁</p>
+      <p id="ranking-diag" style="margin:2px 0 6px;font-size:12px;color:#fde68a;text-align:center;min-height:14px"></p>
       <button class="btn-main btn-play-home" id="btnPlay" type="button">🏁 Correr / Jogar</button>
      </section>
 
@@ -1162,6 +1163,8 @@
   function rankingStatus(msg) {
     const el = $('ranking-status');
     if (el) el.textContent = msg || '';
+    const diag = $('ranking-diag');
+    if (diag && msg) diag.textContent = msg;
     const btn = $('btnRanking');
     if (btn) btn.style.display = rankingEnabled() ? '' : 'none';
   }
@@ -1463,7 +1466,7 @@
           } else {
             rankingStatus(e.status === 403
               ? 'Resultado guardado: toca em “Registrar no ranking universal” e confirma tua senha pessoal para ele entrar.'
-              : 'Ranking offline: resultado guardado e enviado quando voltar a conexão.');
+              : `Ranking: ${e.message} (resultado guardado neste aparelho)`);
             break;
           }
         }
@@ -1526,6 +1529,10 @@
     rankingStatus(rankingEnabled() ? ($('ranking-status') || {}).textContent || '' : '');
     if (!rankingEnabled()) return;
     refreshRankingSummary();
+    const pending = readJson(RANKING_QUEUE_KEY, []).length;
+    if (pending) rankingStatus(rankingIdentity()
+      ? `⏳ ${pending} resultado(s) guardado(s) neste aparelho, enviando pro ranking...`
+      : `🏆 ${pending} resultado(s) guardado(s): corre e toca em registrar no pódio para entrar no ranking.`);
     if (rankingIdentity()) flushRankingQueue();
   }
   window.addEventListener('online', () => flushRankingQueue());
