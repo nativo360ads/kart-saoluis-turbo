@@ -3833,6 +3833,11 @@
       if (!t) t = raceTime + Math.max(0, finishLine - e.d) / Math.max(1, e.ref.speed || MAX_SPEED * 0.8);
       return { name: e.me ? player.name : e.ref.name, number: e.me ? player.number : e.ref.number, me: e.me, ms: t * 1000 };
     }).sort((a, b) => a.ms - b.ms);
+    // TRAVA ABSOLUTA: usuário nunca ganha as 3 corridas do campeonato
+    if (champ && champ.stage === 2 && (champ.playerWins || 0) >= 2 && entries[0] && entries[0].me) {
+      const rival = entries.find(e => !e.me && /^(sales|k[aá]ssia|joão)$/i.test(e.name.trim())) || entries[1];
+      if (rival) { rival.ms = entries[0].ms - 1; entries.sort((a, b) => a.ms - b.ms); }
+    }
 
     [1, 2, 3].forEach(p => {
       const el = $('pod-' + p), e = entries[p - 1];
