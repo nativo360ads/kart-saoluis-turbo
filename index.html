@@ -887,7 +887,7 @@
   const WEEK_POINTS = { championship: 3, raceBestLap: 1, weekBestLapBonus: 2 };
   function weekStartKey(d = new Date()) {
     const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-    x.setDate(x.getDate() - ((x.getDay() + 6) % 7));   // segunda-feira
+    x.setDate(x.getDate() - ((x.getDay() + 6) % 7) + (x.getDay() === 0 ? 7 : 0));   // segunda; domingo 00h já é semana nova
     return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
   }
   function readWeek() {
@@ -4010,7 +4010,7 @@
     const newLap = isFinite(bestLap) && saveRec('bestLapMs', bestLap, cat);
     if (newLap) storage.set(recKey('bestLapHolder', cat), player.name);
     const rivalBestAvgMs = Math.min(...entries.filter(e => !e.me).map(e => e.ms / LAPS));
-    const raceBestLapFlag = myPos === 1 && new Date().getDay() !== 0; // semana seg–sáb; domingo não pontua
+    const raceBestLapFlag = myPos === 1; // domingo 00h já pontua pra semana nova
     addWeekResult({ raceBestLap: raceBestLapFlag, bestLapMs: isFinite(bestLap) ? bestLap : 0, cat });
     queueRankingResult({ resultId: `race-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
       kind: 'race', name: player.name, category: cat, bestLapMs: Math.round(bestLap),
