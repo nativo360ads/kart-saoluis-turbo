@@ -944,7 +944,7 @@
      Especificação completa: hidden_files/fase2-ranking-spec.md do objetivo.
      ========================================================================== */
   // __RANKING_CORE_START__
-  const RANKING_FLOOR_MS = { amador: 24000, profissional: 23000 }; // abaixo = impossível (Sales já fez 24s legítimo no Profissional)
+  const RANKING_FLOOR_MS = { amador: 20000, profissional: 20000 }; // abaixo de 20s = impossível
   const RANKING_MIN_GAP_MS = { race: 5000, championship: 15000 };
   const rankingNormName = (name) => String(name || '').trim().replace(/\s+/g, ' ').slice(0, 16);
   const rankingPlayerKey = (name) => rankingNormName(name).toLowerCase()
