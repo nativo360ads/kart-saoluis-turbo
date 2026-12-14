@@ -4379,14 +4379,32 @@
     const myName = (storage.get('kart_turbo_name') || '').trim();
     const summaryCat = (rankingEnabled() && rankingSummary && rankingSummary.categories)
       ? rankingSummary.categories[level] : null;
-    const summaryLeader = summaryCat && (summaryCat.weekLeader
+    // Piloto da Semana GERAL: soma os pontos dos dois campeonatos;
+    // desempate pela melhor volta no João Salem
+    let summaryLeader = null;
+    if (rankingEnabled() && rankingSummary && rankingSummary.categories) {
+      const merged = new Map();
+      for (const cat of ['profissional', 'amador']) {
+        const sc = rankingSummary.categories[cat];
+        for (const e of (sc && sc.weekTop) || []) {
+          const cur = merged.get(e.name) || { name: e.name, points: 0, salemLap: 0 };
+          cur.points += e.points || 0;
+          if (cat === 'profissional' && e.bestLapMs) cur.salemLap = e.bestLapMs;
+          merged.set(e.name, cur);
+        }
+      }
+      const geral = [...merged.values()].sort((a, b) =>
+        b.points - a.points || (a.salemLap || Infinity) - (b.salemLap || Infinity));
+      if (geral[0]) summaryLeader = { name: geral[0].name, points: geral[0].points, bestLapMs: geral[0].salemLap || 0, geral: true };
+    }
+    if (!summaryLeader) summaryLeader = summaryCat && (summaryCat.weekLeader
       || (rankingSummary.lastWeekPilot && rankingSummary.lastWeekPilot[level]));
     $('week-name').textContent = (summaryLeader && summaryLeader.name)
       || name || (!rankingEnabled() && pts > 0 && myName ? myName : 'Pode ser você!');
     const meta = [appConfig.weekPilotCategory, appConfig.weekPilotBestLap ? `melhor volta ${appConfig.weekPilotBestLap}` : '']
       .map(v => (v || '').trim()).filter(Boolean).join(' • ');
     $('week-meta').textContent = summaryLeader
-      ? `${CATEGORIES[level]} • ${summaryLeader.points} pts na semana${summaryLeader.bestLapMs ? ` • melhor volta ${fmtTime(summaryLeader.bestLapMs)}` : ''}`
+      ? `${summaryLeader.geral ? 'Geral — João Salem + Rua' : CATEGORIES[level]} • ${summaryLeader.points} pts na semana${summaryLeader.bestLapMs ? ` • melhor volta João Salem ${fmtTime(summaryLeader.bestLapMs)}` : ''}`
       : name
       ? (meta || 'Líder da semana')
       : !rankingEnabled() && pts > 0
