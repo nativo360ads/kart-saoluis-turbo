@@ -2691,6 +2691,22 @@
         ctx.strokeText('50', cx + tilt, y + h * 0.552, w * 0.3);
         ctx.fillText('50', cx + tilt, y + h * 0.552, w * 0.3);
       }
+    } else if (kart.backName && w > 30) {
+      // nome do piloto nas costas: entrou Wlenian, aparece Wlenian; Pedro, Pedro
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `900 ${Math.floor(h * 0.075)}px system-ui, sans-serif`;
+      ctx.lineWidth = Math.max(2, h * 0.014);
+      ctx.strokeStyle = '#111111';
+      const label = String(kart.backName).toUpperCase().slice(0, 12);
+      ctx.strokeText(label, cx + tilt, y + h * 0.44, w * 0.36);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(label, cx + tilt, y + h * 0.44, w * 0.36);
+      if (kart.number) {
+        ctx.font = `900 ${Math.floor(h * 0.14)}px system-ui, sans-serif`;
+        ctx.lineWidth = Math.max(2.5, h * 0.018);
+        ctx.strokeText(String(kart.number), cx + tilt, y + h * 0.56, w * 0.3);
+        ctx.fillText(String(kart.number), cx + tilt, y + h * 0.56, w * 0.3);
+      }
     }
     drawHelmet(cx + tilt * 1.8, y + h * 0.155, w * 0.135, kart.helmet, kart.helmetStyle);
 
@@ -2992,10 +3008,10 @@
       // visual do jogador: Sales #50 com a camisa dele; Kássia macacão azul e capacete
       // vermelho #33; visitante com visual neutro, sem vestir a identidade dos anfitriões
       kart: isKassiaPlayer
-        ? { body: KART_YELLOW, suit: '#1d4ed8', arms: '#1d4ed8', pants: '#1e3a8a', helmet: '#dc2626', helmetStyle: null, number: 33 }
+        ? { body: KART_YELLOW, suit: '#1d4ed8', arms: '#1d4ed8', pants: '#1e3a8a', helmet: '#dc2626', helmetStyle: null, number: 33, backName: 'Kássia' }
         : isSalesPlayer
           ? { body: KART_YELLOW, suit: '#2f3a36', arms: '#111827', pants: '#1e40af', helmet: '#facc15', helmetStyle: 'grafismo', number: 50, sales: true }
-          : { body: KART_YELLOW, suit: '#111827', arms: '#9a6a44', pants: '#1f2937', helmet: '#f8fafc', helmetStyle: null, number: me ? me.number : 1 },
+          : { body: KART_YELLOW, suit: '#111827', arms: '#9a6a44', pants: '#1f2937', helmet: '#f8fafc', helmetStyle: null, number: me ? me.number : 1, backName: name },
       finishTime: 0
     };
     rivals = [];
@@ -3016,7 +3032,7 @@
         kart: {
           body: r.pal[2] || KART_YELLOW, suit: r.boss ? '#2f3a36' : r.pal[0], helmet: r.pal[1], number: r.number,
           helmetStyle: r.boss ? 'grafismo' : null, arms: r.boss ? '#111827' : null,
-          pants: r.boss ? '#1e40af' : isKassia(r) ? '#1e3a8a' : '#1f2937', sales: !!r.boss
+          pants: r.boss ? '#1e40af' : isKassia(r) ? '#1e3a8a' : '#1f2937', sales: !!r.boss, backName: r.boss ? null : r.name
         },
         finishTime: 0, ahead: true, aheadConfirmed: true, pendingOvertake: 0, pendingPassed: 0
       });
