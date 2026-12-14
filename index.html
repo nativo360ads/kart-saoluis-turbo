@@ -1166,7 +1166,9 @@
     const diag = $('ranking-diag');
     if (diag && msg) diag.textContent = msg;
     const btn = $('btnRanking');
-    if (btn) btn.style.display = rankingEnabled() ? '' : 'none';
+    // senha pessoal é uma vez só: com identidade salva, o botão some
+    // e o resultado entra automático a cada corrida
+    if (btn) btn.style.display = rankingEnabled() && !rankingIdentity() ? '' : 'none';
   }
   function fsEncode(v) {
     if (v === null || v === undefined) return { nullValue: null };
