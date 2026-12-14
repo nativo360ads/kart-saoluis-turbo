@@ -1768,8 +1768,8 @@
           if (n % 40 === 0) addSprite(n,'building', -(5.2 + rnd2()*1.6), Math.floor(rnd2()*4));
           if (n === 420) addSprite(n,'fishermen', 3.6);
         } else {
-          if (n % 13 === 0) { addSprite(n,'house', -(2.9 + rnd2()*0.8), Math.floor(rnd2()*5)); addSprite(n + 6,'house', 2.9 + rnd2()*0.8, Math.floor(rnd2()*5)); }
-          if (n % 17 === 0 && rnd2() < 0.7) addSprite(n,'palm',(rnd2()<0.5?-1:1)*(2.6+rnd2()));
+          if (n % 9 === 0) { addSprite(n,'house', -(2.9 + rnd2()*0.8), Math.floor(rnd2()*5)); addSprite(n + 6,'house', 2.9 + rnd2()*0.8, Math.floor(rnd2()*5)); }
+          if (n % 26 === 0) addSprite(n,'building',(rnd2()<0.5?-1:1)*(5.0+rnd2()), Math.floor(rnd2()*4));
         }
         if (n % 45 === 20 && n > 170) { addSprite(n, bc%3===0?'logo':bc%3===1?'banner':'nativo', (Math.floor(n/45)%2?-1:1)*1.62, Math.floor(bc/3)%NATIVO_LOGOS.length); bc++; }
       }
