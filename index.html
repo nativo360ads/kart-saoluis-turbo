@@ -1428,8 +1428,18 @@
     rankingFlushing = true;
     try {
       let q = readJson(RANKING_QUEUE_KEY, []);
+      let lastSentAt = 0;
       while (q.length) {
         const r = q[0];
+        // servidor exige respiro entre envios (40s corrida / 100s título):
+        // fila de campeonato espera e manda um por vez, sem travar
+        if (lastSentAt) {
+          const wait = RANKING_MIN_GAP_MS[r.kind] + 1500 - (Date.now() - lastSentAt);
+          if (wait > 0) {
+            rankingStatus('⏳ Registrando teus resultados no ranking, um por vez...');
+            await new Promise(res => setTimeout(res, wait));
+          }
+        }
         try {
           const out = await rankingBackend().submit(r);
           if (out.summary) {
@@ -1438,12 +1448,18 @@
           }
           q = q.slice(1);
           storage.set(RANKING_QUEUE_KEY, JSON.stringify(q));
-          rankingStatus('✅ Resultado registrado no ranking universal!');
+          lastSentAt = Date.now();
+          rankingStatus(q.length ? '⏳ Registrando teus resultados no ranking, um por vez...'
+            : '✅ Resultado registrado no ranking universal!');
         } catch (e) {
           if (/impossível|inválid|não registrado/.test(e.message)) {
             q = q.slice(1);
             storage.set(RANKING_QUEUE_KEY, JSON.stringify(q));
             rankingStatus(/failed to fetch|network/i.test(e.message) ? 'Ranking sem conexão neste aparelho: o resultado ficou guardado. Abre o jogo pelo link no Chrome e toca em registrar de novo.' : `Ranking: ${e.message}`);
+          } else if (/rápido demais/.test(e.message)) {
+            rankingStatus('⏳ Registrando teus resultados no ranking, um por vez...');
+            await new Promise(res => setTimeout(res, RANKING_MIN_GAP_MS[r.kind] + 1500));
+            continue;
           } else {
             rankingStatus(e.status === 403
               ? 'Resultado guardado: toca em “Registrar no ranking universal” e confirma tua senha pessoal para ele entrar.'
