@@ -4328,11 +4328,11 @@
     const catLabel = $('home-ranking-cat');
     if (catLabel) catLabel.textContent = `Categoria ${CATEGORIES[level]}`;
     let laps = [], titles = [];
-    if (rankingEnabled() && rankingSummary && rankingSummary.categories) {
+    if (rankingEnabled() && rankingSummary && rankingSummary.categories && rankingSummary.weekStart === rankingWeekStart()) {
       const sc = rankingNormalizeSummaryCat(rankingSummary.categories[level]);
       laps = sc.bestLapTop;
       titles = sc.titlesTop;
-    } else {
+    } else if (!rankingEnabled()) {
       const myName = (storage.get('kart_turbo_name') || '').trim();
       const lap = getRec('bestLapMs', level);
       if (lap) laps.push({ name: storage.get(recKey('bestLapHolder', level)) || myName || 'Você', ms: lap });
