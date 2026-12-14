@@ -575,7 +575,7 @@
       </div>
       <div class="top3-grid">
         <div class="top3-box">
-          <div class="top3-title">⚡ 3 melhores voltas</div>
+          <div class="top3-title" id="laps-title">⚡ Melhor volta — João Salem</div>
           <ol class="top3-list" id="top-best-laps"></ol>
         </div>
         <div class="top3-box">
@@ -4346,6 +4346,7 @@
       }
       titles.sort(rankingByTitles); titles = titles.slice(0, 3);
     }
+    const lt = $('laps-title'); if (lt) lt.textContent = level === 'profissional' ? '⚡ Melhor volta — João Salem' : '⚡ Melhores voltas — Circuito de Rua';
     renderTop3(lapEl, laps, e => fmtTime(e.ms));
     renderTop3(titEl, titles, e => `${e.count} 🏆`);
   }
