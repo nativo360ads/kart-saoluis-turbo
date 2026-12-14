@@ -2912,7 +2912,7 @@
     // nunca dois Sales na pista); Kássia assume o #33 e também não corre contra si mesma
     const normName = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
     const typedKey = normName(typedName);
-    const isSalesPlayer = ['sales', 'wlenian', 'wlenian sales'].includes(typedKey);
+    const isSalesPlayer = typedKey === 'sales'; // só 'Sales' veste o #50; outro nome (ex.: Wlenian) corre com kart próprio
     const isKassiaPlayer = typedKey === 'kassia';
     const name = isSalesPlayer ? 'Sales' : isKassiaPlayer ? 'Kássia' : typedName;
     const pool = parseRivals(appConfig.rivals)
