@@ -2910,8 +2910,8 @@
   // Ritmo de elite, um fio acima do grupo, sem virar foguete no GP 2.
   const isBoss = (r) => r.number === 50 && /^sales$/i.test(r.name.trim());
   const BOSS = {
-    amador: { skill: 0.862, wave: 0.01, attack: 0.55 },
-    profissional: { skill: 0.922, wave: 0.012, attack: 0.75 }
+    amador: { skill: 0.885, wave: 0.01, attack: 0.55 },
+    profissional: { skill: 0.945, wave: 0.012, attack: 0.75 }
   };
   const bossCfg = () => BOSS[normCat((champ && champ.level) || level)];
 
@@ -2919,11 +2919,11 @@
   // sempre ultrapassando e disputando ponta a ponta; os outros quatro revezam na
   // briga. offset = ritmo acima/abaixo da base da categoria (LEVELS.eliteBase).
   const ELITE = [
-    { name: 'João', offset: 0.024, personality: 'agressivo' },
-    { name: 'Jadson', offset: 0.012, personality: 'reta' },
-    { name: 'Thiago', offset: 0.009, personality: 'equilibrado' },
+    { name: 'João', offset: 0.04, personality: 'agressivo' },
+    { name: 'Jadson', offset: 0.026, personality: 'reta' },
+    { name: 'Thiago', offset: 0.022, personality: 'equilibrado' },
     { name: 'Riquelme', offset: -0.002, personality: 'pressao' },
-    { name: 'Kássia', offset: 0.021, personality: 'agressivo' }
+    { name: 'Kássia', offset: 0.037, personality: 'agressivo' }
   ];
   const eliteOf = (r) => ELITE.find(e => e.name.toLowerCase() === r.name.trim().toLowerCase()) || null;
 
