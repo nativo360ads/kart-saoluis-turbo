@@ -2935,8 +2935,8 @@
     amp: 0.55,           // amplitude da onda, em segundos de distância
     bias: 0.05,          // vantagem média dele (s); no GP 2 ele fica mais à frente
     biasGp2: 0.12,
-    endAt: 0.93,         // fração da corrida em que começa a briga final
-    endAtGp2: 0.93
+    endAt: 0.97,         // fração da corrida em que começa a briga final
+    endAtGp2: 0.97
   };
   function bossDuelTarget(r, pd, curvePenalty) {
     if (raceTime < 2) return 0;
@@ -2945,11 +2945,12 @@
     const progress = (pd - raceStartZ()) / (LAPS * trackLength);
     if (progress > (gp2 ? DUEL.endAtGp2 : DUEL.endAt)) return own;   // briga final: ritmo próprio, sem dança
     const second = MAX_SPEED * 0.9;                       // distância percorrida em ~1 s
-    const desired = second * ((gp2 ? DUEL.biasGp2 : DUEL.bias) + DUEL.amp * Math.sin((2 * Math.PI * raceTime) / DUEL.period + r.phase));
+    const mustWin = champ && champ.stage === 2 && (champ.playerWins || 0) >= 2;
+    const bias = (gp2 ? DUEL.biasGp2 : DUEL.bias) + (mustWin ? 0.4 : 0.12);
+    const desired = second * (bias + DUEL.amp * Math.sin((2 * Math.PI * raceTime) / DUEL.period + r.phase));
     const err = desired - (r.dist - pd);
-    // cola no jogador para disputar, mas limitado ao ritmo dele: jogador muito
-    // rápido não arrasta o chefão junto, e jogador lento não segura o chefão
-    return clamp(player.speed + err * 0.9, own * 0.92, own * 1.07);
+    // sempre na cola, corrida a corrida: corrige forte para chegar junto na linha
+    return clamp(player.speed + err * 1.7, own * 0.97, own * (mustWin ? 1.28 : 1.2));
   }
   const POINTS = [10, 8, 6, 5, 4, 3, 2, 1];
   let champ = null;          // { stage, roster, points: { chave: pts }, totalMs, bestLap, overtakes }
@@ -3071,9 +3072,9 @@
         // elite sobe pouco por etapa (já começa forte); chefão tem ritmo próprio
         skill: r.boss
           ? bossCfg().skill + (stage ? (normCat(level) === 'profissional' ? [0.03, 0.044, 0.058][champ.stage] : [0, 0.008, 0.012][champ.stage]) : 0)
-            + (champ && champ.stage === 2 && (champ.playerWins || 0) >= 2 ? 0.055 : 0)
+            + (champ && champ.stage === 2 && (champ.playerWins || 0) >= 2 ? 0.09 : 0)
           : r.baseSkill + (stage ? (r.ace ? (normCat(level) === 'profissional' ? [0.024, 0.036, 0.048][champ.stage] : [-0.006, 0.004, 0.008][champ.stage]) : stage.rivalBoost * 0.35) : 0)
-            + (champ && champ.stage === 2 && (champ.playerWins || 0) >= 2 && r.ace ? 0.045 : 0),
+            + (champ && champ.stage === 2 && (champ.playerWins || 0) >= 2 && r.ace ? 0.08 : 0),
         personality: r.personality || 'equilibrado', mistakeTime: 0, mistakeCd: 3 + Math.random() * 4,
         kart: {
           body: r.pal[2] || KART_YELLOW, suit: r.boss ? '#2f3a36' : r.pal[0], helmet: r.pal[1], number: r.number,
