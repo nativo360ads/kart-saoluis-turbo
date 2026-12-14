@@ -944,8 +944,8 @@
      Especificação completa: hidden_files/fase2-ranking-spec.md do objetivo.
      ========================================================================== */
   // __RANKING_CORE_START__
-  const RANKING_FLOOR_MS = { amador: 26000, profissional: 24500 }; // abaixo = impossível (Sales já fez 26.4s legítimo no Profissional)
-  const RANKING_MIN_GAP_MS = { race: 40000, championship: 100000 };
+  const RANKING_FLOOR_MS = { amador: 24000, profissional: 23000 }; // abaixo = impossível (Sales já fez 24s legítimo no Profissional)
+  const RANKING_MIN_GAP_MS = { race: 5000, championship: 15000 };
   const rankingNormName = (name) => String(name || '').trim().replace(/\s+/g, ' ').slice(0, 16);
   const rankingPlayerKey = (name) => rankingNormName(name).toLowerCase()
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -1441,7 +1441,7 @@
       let lastSentAt = 0;
       while (q.length) {
         const r = q[0];
-        // servidor exige respiro entre envios (40s corrida / 100s título):
+        // servidor exige respiro curto entre envios (5s corrida / 15s título):
         // fila de campeonato espera e manda um por vez, sem travar
         if (lastSentAt) {
           const wait = RANKING_MIN_GAP_MS[r.kind] + 1500 - (Date.now() - lastSentAt);
