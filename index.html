@@ -1543,7 +1543,11 @@
       rankingStatus(out.created ? '✅ Nome registrado no ranking!' : '✅ Nome confirmado no ranking!');
       await flushRankingQueue();
       await refreshRankingSummary(true);
-    } catch (e) { rankingStatus(/failed to fetch|network/i.test(e.message) ? 'Ranking sem conexão neste aparelho: o resultado ficou guardado. Abre o jogo pelo link no Chrome e toca em registrar de novo.' : `Ranking: ${e.message}`); }
+    } catch (e) { rankingStatus(/failed to fetch|network/i.test(e.message)
+      ? 'Ranking sem conexão neste aparelho: o resultado ficou guardado. Abre o jogo pelo link no Chrome e toca em registrar de novo.'
+      : e.status === 403
+        ? `O nome “${name}” já existe no ranking. Se é você, digita tua senha pessoal certa. Se é outra pessoa com o mesmo nome, volta e diferencia o nome com a Mari (ex.: “${name} do bairro” ou sobrenome).`
+        : `Ranking: ${e.message}`); }
   }
   function initRanking() {
     rankingStatus(rankingEnabled() ? ($('ranking-status') || {}).textContent || '' : '');
