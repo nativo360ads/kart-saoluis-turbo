@@ -955,8 +955,11 @@
   const rankingPlayerKey = (name) => rankingNormName(name).toLowerCase()
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   function rankingWeekStart(d = new Date()) {
+    // desafio lançado em 14/12/2026: semana zerada daí até sábado 23h59;
+    // domingo 00h já é a semana nova normal
+    if (d < new Date(2026, 11, 20)) return '2026-12-14-desafio';
     const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-    x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+    x.setDate(x.getDate() - ((x.getDay() + 6) % 7) + (x.getDay() === 0 ? 7 : 0));
     return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
   }
   const rankingEmptyCat = () => ({ bestLapMs: 0, titles: 0, races: 0,
@@ -4382,7 +4385,7 @@
     // Piloto da Semana GERAL: soma os pontos dos dois campeonatos;
     // desempate pela melhor volta no João Salem
     let summaryLeader = null;
-    if (rankingEnabled() && rankingSummary && rankingSummary.categories) {
+    if (rankingEnabled() && rankingSummary && rankingSummary.categories && rankingSummary.weekStart === rankingWeekStart()) {
       const merged = new Map();
       for (const cat of ['profissional', 'amador']) {
         const sc = rankingSummary.categories[cat];
