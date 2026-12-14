@@ -566,10 +566,10 @@
       <div class="home-ranking-head">
         <div class="home-ranking-title">🔥 Ranking para destronar</div>
         <div class="home-ranking-sub">
-          <small id="home-ranking-cat">Campeonato de Rua</small>
+          <small id="home-ranking-cat">Circuito de Rua — São Luís</small>
           <div class="home-cat-tabs" role="tablist" aria-label="Categoria do ranking">
             <button class="home-cat-tab" data-level="amador" type="button" role="tab">🏙️ Circuito de Rua</button>
-            <button class="home-cat-tab" data-level="profissional" type="button" role="tab">Profissional</button>
+            <button class="home-cat-tab" data-level="profissional" type="button" role="tab">🏁 João Salem</button>
           </div>
         </div>
       </div>
@@ -583,7 +583,7 @@
           <ol class="top3-list" id="top-titles"></ol>
         </div>
       </div>
-      <p id="cfg-invitation" class="invitation">3 voltas no <strong>Kartódromo João Salem</strong> contra os amigos do kart. 🏁</p>
+      <p id="cfg-invitation" class="invitation">3 voltas contra os amigos do kart: no <strong>Kartódromo João Salem</strong> ou no <strong>Circuito de Rua de São Luís</strong>. 🏁</p>
       <p id="ranking-diag" style="margin:2px 0 6px;font-size:12px;color:#fde68a;text-align:center;min-height:14px"></p>
       <button class="btn-main btn-play-home" id="btnPlay" type="button">🏁 Correr / Jogar</button>
      </section>
@@ -1736,21 +1736,22 @@
 
   function buildTrack() {
     segments = [];
-    const street = typeof champ !== 'undefined' && champ && normCat(champ.level || level) === 'amador';
+    const street = normCat((typeof champ !== 'undefined' && champ && champ.level) || level) === 'amador';
+    const streetStage = (typeof champ !== 'undefined' && champ) ? champ.stage : 0;
     if (street) {
-      if (champ.stage === 0) { // Lagoa: contorno suave
-        straight(140); curve(120,-3); straight(80,1); curve(120,-4); straight(100); curve(100,-3,-1); straight(90); curve(110,-4); straight(80);
-      } else if (champ.stage === 1) { // Litorânea: retas longas
-        straight(260); curve(80,-4); straight(220,1); curve(90,5); straight(200); curve(80,-5,-1); straight(160);
-      } else { // Cidade Operária: quarteirões
-        straight(120); curve(60,-6); straight(90); curve(60,6); straight(110,1); curve(70,-7); straight(80); curve(60,6,-1); straight(100); curve(70,-5); straight(70);
+      if (streetStage === 0) { // Lagoa: contorno suave, volta inteira em volta da água
+        straight(210); curve(180,-3); straight(120,1); curve(180,-4); straight(150); curve(150,-3,-1); straight(135); curve(165,-4); straight(120);
+      } else if (streetStage === 1) { // Litorânea: retas longas da orla
+        straight(340); curve(104,-4); straight(286,1); curve(117,5); straight(260); curve(104,-5,-1); straight(208);
+      } else { // Cidade Operária: quarteirões da Avenida 203
+        straight(186); curve(93,-6); straight(140); curve(93,6); straight(171,1); curve(109,-7); straight(124); curve(93,6,-1); straight(155); curve(109,-5); straight(109);
       }
       const ry = -lastY() / SEG_LEN; straight(80, ry);
       trackLength = segments.length * SEG_LEN; buildMinimap();
       for (let n = START_SEG; n < START_SEG + 2; n++) segments[n].color = COLORS.start;
       for (let n = START_SEG + 2; n < START_SEG + 4; n++) segments[n].color = COLORS.finish;
       addSprite(START_SEG + 2, 'arch', 0);
-      let bc = 0; const rnd2 = mulberry32(11 + champ.stage);
+      let bc = 0; const rnd2 = mulberry32(11 + streetStage);
       for (let n = 0; n < segments.length; n++) {
         if (n % 24 === 0) { addSprite(n,'pole',-1.8); addSprite(n,'pole',1.8); }
         if (n % 15 === 0 && rnd2() < 0.8) addSprite(n,'palm',(rnd2()<0.5?-1:1)*(2.7+rnd2()*2.2));
