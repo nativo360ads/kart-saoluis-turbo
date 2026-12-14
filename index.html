@@ -3374,6 +3374,8 @@
         ctx.beginPath(); ctx.rect(0, 0, W, seg.clip); ctx.clip();
         ctx.globalAlpha = Math.max(0.25, seg.fog);
         if (c.r.turboTime > 0) drawFlames(cx, cy, w);
+        // faíscas parecendo fogo nos karts da frente, arrastando no chão
+        if (c.r.speed > MAX_SPEED * 0.55 && Math.random() < 0.55) drawRivalSparks(cx, cy, w);
         drawKart(cx, cy, w, c.r.kart, clamp((c.r.targetX - c.r.x) * 1.4, -1, 1), Math.sin(raceTime * 26 + c.r.phase) * Math.min(2.2 * DPR, w * 0.012) * clamp(c.r.speed / MAX_SPEED, 0, 1), n < 55 ? `#${c.r.number} ${c.r.name}` : null);
         ctx.restore();
       }
@@ -3435,6 +3437,23 @@
     }
   }
 
+  function drawRivalSparks(cx, bottom, w) {
+    for (const side of [-1, 1]) {
+      const fx = cx + side * w * 0.46, fy = bottom - w * 0.04;
+      for (let i = 0; i < 5; i++) {
+        const px = fx + side * Math.random() * w * 0.16;
+        const py = fy + Math.random() * w * 0.05;
+        ctx.strokeStyle = `rgba(255,${170 + Math.floor(Math.random() * 70)},50,${0.55 + Math.random() * 0.45})`;
+        ctx.lineWidth = Math.max(1, w * 0.007);
+        ctx.beginPath(); ctx.moveTo(px, py);
+        ctx.lineTo(px + side * w * (0.03 + Math.random() * 0.06), py + w * 0.02); ctx.stroke();
+      }
+      if (Math.random() < 0.4) {
+        ctx.fillStyle = 'rgba(200,205,215,0.22)';
+        ctx.beginPath(); ctx.arc(fx + side * w * 0.08, fy - w * 0.03, w * 0.035, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
   function spawnSparks(side, n = 16) {
     for (let i = 0; i < n; i++) {
       sparks.push({
