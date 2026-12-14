@@ -3938,8 +3938,30 @@
   $('btnPlay').addEventListener('click', () => { sound.init(); showLobbyStep('mari'); });
   document.addEventListener('pointerdown', () => sound.init(), { once: true });
   $('btnBackRanking').addEventListener('click', () => showLobbyStep('home'));
-  $('btnChamp').addEventListener('click', startChampionship);
-  $('btnSingle').addEventListener('click', startSingle);
+  // PIN uma vez na entrada (com a Mari): depois disso, resultado sobe
+  // automático a cada corrida, sem a pessoa precisar saber registrar
+  async function startWithPin(startFn) {
+    sound.init();
+    if (!rankingEnabled()) { startFn(); return; }
+    const name = rankingNormName($('txtPlayerName').value || storage.get('kart_turbo_name') || '');
+    const id = rankingIdentity();
+    if (!name || (id && id.playerKey === rankingPlayerKey(name))) { startFn(); return; }
+    const pin = await askRankingPin(name);
+    if (pin === null) return; // cancelou: fica na salinha da Mari
+    try {
+      const out = await rankingBackend().register(name, pin.trim());
+      storage.set(RANKING_IDENTITY_KEY, JSON.stringify({ playerKey: out.playerKey, name }));
+      storage.set('kart_turbo_name', name);
+      flushRankingQueue();
+      startFn();
+    } catch (e) {
+      alert(e.status === 403
+        ? `O nome “${name}” já existe no ranking. Se é você, digita tua senha pessoal certa. Se é outra pessoa com o mesmo nome, diferencia o nome com a Mari (ex.: “${name} do bairro” ou sobrenome).`
+        : 'Não consegui registrar no ranking agora. Confere a internet e tenta de novo.');
+    }
+  }
+  $('btnChamp').addEventListener('click', () => startWithPin(startChampionship));
+  $('btnSingle').addEventListener('click', () => startWithPin(startSingle));
   $('btnRestart').addEventListener('click', () => (nextAction || startRace)());
   $('btnLobby').addEventListener('click', backToLobby);
   $('btn-mute').addEventListener('click', () => { sound.init(); $('btn-mute').textContent = sound.toggle() ? '🔊' : '🔇'; });
