@@ -755,6 +755,11 @@
         <button id="btnModReset" class="btn-cfg-reset" type="button">Zerar jogador</button>
         <button id="btnModRemove" class="btn-cfg-reset" type="button">Remover jogador</button>
       </div>
+      <div class="config-section">Verificador de PIN (prêmio da semana)</div>
+      <div class="config-field"><label for="cfgVerifyName">Nome do ganhador</label><input type="text" id="cfgVerifyName" maxlength="16" placeholder="Ex.: Paulo"></div>
+      <div class="config-field"><label for="cfgVerifyPin">PIN que a pessoa falou</label><input type="text" inputmode="numeric" id="cfgVerifyPin" maxlength="6" placeholder="4 a 6 números"></div>
+      <div class="config-actions"><button id="btnVerifyPin" class="btn-cfg-reset" type="button">Verificar PIN</button></div>
+      <div class="config-hint" id="verify-status">Confirma se é o dono do nome, sem mostrar o PIN guardado.</div>
       <div class="config-hint" id="ranking-admin-status"></div>
 
       <div class="config-section">Métricas neste aparelho</div>
@@ -1095,6 +1100,28 @@
         if (await rankingPinHash(pin, priv.salt) !== priv.pinHash) throw new Error('PIN errado para este nome');
         players.get(key).ownerUid = uid;
         return { playerKey: key, created: false };
+      },
+      async verifyPin(name, pin, now = Date.now()) {
+        const key = rankingPlayerKey(name);
+        if (!key || !/^\d{4,6}$/.test(String(pin || ''))) throw new Error('nome ou PIN inválido (4 a 6 números)');
+        const auth = await ensureAuth();
+        let existing = null;
+        try { existing = fsDocData(await fsFetch(`/players/${key}`, {}, auth.idToken)); }
+        catch (e) { if (!/NOT_FOUND|404/.test(e.message)) throw e; }
+        if (!existing) return { exists: false, ok: false };
+        if (!existing.pinSalt) throw new Error('nome sem PIN registrado');
+        const candidate = await rankingPinHash(pin, existing.pinSalt);
+        try {
+          await transact(auth.idToken, [`players/${key}`], (get) => {
+            const p = get(`players/${key}`);
+            return [writeDoc(`claims/${auth.uid}`, { playerKey: key, pinHashCandidate: candidate }),
+              writeDoc(`players/${key}`, { ...p, updatedAt: now })];
+          });
+          return { exists: true, ok: true };
+        } catch (e) {
+          if (e.status === 403 || /PERMISSION_DENIED/.test(e.message)) return { exists: true, ok: false };
+          throw e;
+        }
       },
       async submit(r, now = Date.now()) {
         const key = rankingPlayerKey(r.name);
@@ -4409,6 +4436,20 @@
       status.textContent = `✅ ${name} ${action === 'remove' ? 'removido' : 'zerado'} do ranking.`;
     } catch (e) { status.textContent = `Ranking: ${e.message}`; }
   }
+  $('btnVerifyPin').addEventListener('click', async () => {
+    const status = $('verify-status');
+    try {
+      const name = $('cfgVerifyName').value.trim();
+      const pin = $('cfgVerifyPin').value.trim();
+      if (!name || !pin) throw new Error('informe nome e PIN');
+      status.textContent = 'Verificando...';
+      const out = await rankingBackend().verifyPin(name, pin);
+      $('cfgVerifyPin').value = '';
+      status.textContent = !out.exists ? `❌ Nome “${name}” não existe no ranking.`
+        : out.ok ? `✅ PIN certo: é o dono do nome “${name}”. Pode entregar o prêmio.`
+        : `❌ PIN errado para “${name}”. Não entrega.`;
+    } catch (e) { status.textContent = `Verificador: ${e.message}`; }
+  });
   $('btnModReset').addEventListener('click', () => moderateFromPanel('reset'));
   $('btnModRemove').addEventListener('click', () => moderateFromPanel('remove'));
 
