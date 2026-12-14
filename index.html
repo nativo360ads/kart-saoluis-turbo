@@ -3026,8 +3026,8 @@
         ace: !!r.ace, boss: !!r.boss, phase: r.boss ? 0 : /^k[aá]ssia$/i.test(r.name.trim()) ? Math.PI : /^salles$/i.test(r.name.trim()) ? Math.PI / 2 : Math.random() * Math.PI * 2, // Sales e Kássia revezam na topada contigo turboTime: 0, turboCd: 4 + Math.random() * 4,
         // elite sobe pouco por etapa (já começa forte); chefão tem ritmo próprio
         skill: r.boss
-          ? bossCfg().skill + (stage ? [0.03, 0.044, 0.058][champ.stage] : 0)
-          : r.baseSkill + (stage ? (r.ace ? [0.024, 0.036, 0.048][champ.stage] : stage.rivalBoost * 0.35) : 0),
+          ? bossCfg().skill + (stage ? (normCat(level) === 'profissional' ? [0.03, 0.044, 0.058][champ.stage] : [0, 0.008, 0.012][champ.stage]) : 0)
+          : r.baseSkill + (stage ? (r.ace ? (normCat(level) === 'profissional' ? [0.024, 0.036, 0.048][champ.stage] : [-0.006, 0.004, 0.008][champ.stage]) : stage.rivalBoost * 0.35) : 0),
         personality: r.personality || 'equilibrado', mistakeTime: 0, mistakeCd: 3 + Math.random() * 4,
         kart: {
           body: r.pal[2] || KART_YELLOW, suit: r.boss ? '#2f3a36' : r.pal[0], helmet: r.pal[1], number: r.number,
