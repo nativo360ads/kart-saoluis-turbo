@@ -566,9 +566,9 @@
       <div class="home-ranking-head">
         <div class="home-ranking-title">🔥 Ranking para destronar</div>
         <div class="home-ranking-sub">
-          <small id="home-ranking-cat">Categoria Amador</small>
+          <small id="home-ranking-cat">Campeonato de Rua</small>
           <div class="home-cat-tabs" role="tablist" aria-label="Categoria do ranking">
-            <button class="home-cat-tab" data-level="amador" type="button" role="tab">Amador</button>
+            <button class="home-cat-tab" data-level="amador" type="button" role="tab">🏙️ Rua</button>
             <button class="home-cat-tab" data-level="profissional" type="button" role="tab">Profissional</button>
           </div>
         </div>
@@ -601,7 +601,7 @@
 
       <div class="field-label" aria-hidden="true">2) Escolha a categoria:</div>
       <div class="level-picker" role="radiogroup" aria-label="Nível">
-        <button class="level-btn" data-level="amador" type="button" role="radio">🟢 Amador<small>Para se divertir</small></button>
+        <button class="level-btn" data-level="amador" type="button" role="radio">🏙️ Campeonato de Rua<small>Lagoa • Litorânea • Cidade Operária</small></button>
         <button class="level-btn" data-level="profissional" type="button" role="radio">🔴 Profissional<small>Briga de verdade</small></button>
       </div>
       <button class="btn-main" id="btnChamp" type="button">🏆 Campeonato • 3 etapas</button>
@@ -865,7 +865,7 @@
      RECORDES POR PISTA + CATEGORIA e MÉTRICAS (Fase 1 vendável)
      Recorde antigo (misturado) vira legado: exibido à parte, não contamina.
      ========================================================================== */
-  const CATEGORIES = { amador: 'Amador', profissional: 'Profissional' };
+  const CATEGORIES = { amador: 'Campeonato de Rua', profissional: 'Profissional João Salem' };
   const normCat = (v) => (v === 'pro' || v === 'profissional') ? 'profissional' : 'amador';
   const currentCat = () => normCat((typeof champ !== 'undefined' && champ && champ.level) || level);
   const recKey = (kind, cat) => `kart_turbo_v2_${appConfig.trackId || 'joao-salem'}_${cat || currentCat()}_${kind}`;
@@ -1640,7 +1640,7 @@
   // posições; o resto do grid fica um degrau abaixo, sem embolar todo mundo.
   // Elástico leve: posição se ganha no braço, não no vai-e-vem.
   const LEVELS = {
-    amador: { name: 'Amador', centrifugal: 0.17, offroadMult: 0.7, eliteBase: 0.832, eliteHold: 0.18, eliteChase: 0.8, eliteChaseMax: 1.055, wave: 0.009, attack: 0.45, slip: 1.006 },
+    amador: { name: 'Campeonato de Rua', centrifugal: 0.21, offroadMult: 0.95, eliteBase: 0.894, eliteHold: 0.24, eliteChase: 0.9, eliteChaseMax: 1.065, wave: 0.011, attack: 0.65, slip: 1.008 },
     profissional: { name: 'Profissional', centrifugal: 0.21, offroadMult: 0.95, eliteBase: 0.894, eliteHold: 0.24, eliteChase: 0.9, eliteChaseMax: 1.065, wave: 0.011, attack: 0.65, slip: 1.008 }
   };
   const LEVEL_KEY = 'kart_turbo_level';
@@ -1736,6 +1736,28 @@
 
   function buildTrack() {
     segments = [];
+    const street = typeof champ !== 'undefined' && champ && normCat(champ.level || level) === 'amador';
+    if (street) {
+      if (champ.stage === 0) { // Lagoa: contorno suave
+        straight(140); curve(120,-3); straight(80,1); curve(120,-4); straight(100); curve(100,-3,-1); straight(90); curve(110,-4); straight(80);
+      } else if (champ.stage === 1) { // Litorânea: retas longas
+        straight(260); curve(80,-4); straight(220,1); curve(90,5); straight(200); curve(80,-5,-1); straight(160);
+      } else { // Cidade Operária: quarteirões
+        straight(120); curve(60,-6); straight(90); curve(60,6); straight(110,1); curve(70,-7); straight(80); curve(60,6,-1); straight(100); curve(70,-5); straight(70);
+      }
+      const ry = -lastY() / SEG_LEN; straight(80, ry);
+      trackLength = segments.length * SEG_LEN; buildMinimap();
+      for (let n = START_SEG; n < START_SEG + 2; n++) segments[n].color = COLORS.start;
+      for (let n = START_SEG + 2; n < START_SEG + 4; n++) segments[n].color = COLORS.finish;
+      addSprite(START_SEG + 2, 'arch', 0);
+      let bc = 0; const rnd2 = mulberry32(11 + champ.stage);
+      for (let n = 0; n < segments.length; n++) {
+        if (n % 24 === 0) { addSprite(n,'pole',-1.8); addSprite(n,'pole',1.8); }
+        if (n % 15 === 0 && rnd2() < 0.8) addSprite(n,'palm',(rnd2()<0.5?-1:1)*(2.7+rnd2()*2.2));
+        if (n % 45 === 20 && n > 170) { addSprite(n, bc%3===0?'logo':bc%3===1?'banner':'nativo', (Math.floor(n/45)%2?-1:1)*1.62, Math.floor(bc/3)%NATIVO_LOGOS.length); bc++; }
+      }
+      return;
+    }
     // Traçado do Kartódromo João Salem (a partir da foto aérea): sentido anti-horário,
     // contorno externo + miolo com 3 grampos. Pista plana, com ondulação mínima.
     // curva negativa = esquerda, positiva = direita
@@ -2910,7 +2932,7 @@
   // Ritmo de elite, um fio acima do grupo, sem virar foguete no GP 2.
   const isBoss = (r) => r.number === 50 && /^sales$/i.test(r.name.trim());
   const BOSS = {
-    amador: { skill: 0.885, wave: 0.01, attack: 0.55 },
+    amador: { skill: 0.945, wave: 0.01, attack: 0.55 },
     profissional: { skill: 0.945, wave: 0.012, attack: 0.75 }
   };
   const bossCfg = () => BOSS[normCat((champ && champ.level) || level)];
@@ -2958,7 +2980,12 @@
   let champ = null;          // { stage, roster, points: { chave: pts }, totalMs, bestLap, overtakes }
   let nextAction = null;
 
-  const currentStage = () => (champ ? CHAMP_STAGES[champ.stage] : null);
+  const STREET_STAGES = [
+    { name: 'Lagoa da Jansen', subtitle: 'Circuito da lagoa!', rivalBoost: 0.07, nitroRate: 4.5, hold: 0.12 },
+    { name: 'Litorânea', subtitle: 'Reta da orla, Calhau ao Olho d\'Água!', rivalBoost: 0.09, nitroRate: 4.2, hold: 0.08 },
+    { name: 'Cidade Operária', subtitle: 'Grande Final na Avenida 203!', rivalBoost: 0.11, nitroRate: 4, hold: 0.04 }
+  ];
+  const currentStage = () => (champ ? (normCat(champ.level || level) === 'amador' ? STREET_STAGES[champ.stage] : CHAMP_STAGES[champ.stage]) : null);
   const champKey = (r) => `${r.number}|${r.name}`;
   const champPoints = (r) => (champ && champ.points[champKey(r)]) || 0;
 
