@@ -793,7 +793,7 @@
 
   // Os amigos do kartódromo (herdados do Kart São Luís original)
   const DEFAULT_RIVALS = [
-    '50 Sales', '11 Salles', '33 Kássia', '22 Jadson', '2 Douglas', '8 Diogo', '7 Thiago', '18 Taker', '26 Flauberth', '13 Verinha',
+    '50 Sales', '11 João', '33 Kássia', '22 Jadson', '2 Douglas', '8 Diogo', '7 Thiago', '18 Taker', '26 Flauberth', '13 Verinha',
     '17 Vanderson', '10 Diego', '21 Mikaelly', '16 Wedson', '24 Adryan', '4 J. Messias', '15 Cássio',
     '28 Italo', '14 André', '77 Riquelme', '88 Fabiano'
   ].join('\n');
@@ -1593,7 +1593,7 @@
   const RUMBLE_LIMIT = MAX_SPEED * 0.82;    // zebra só tira um pouco
   // categorias: Amador para se divertir; Profissional com curva que joga mais o
   // kart para fora (só ganha quem faz o traçado certo). Nas duas, um grupo de
-  // elite (Salles + 4) corre sempre na briga entre si e com o jogador, revezando
+  // elite (João + 4) corre sempre na briga entre si e com o jogador, revezando
   // posições; o resto do grid fica um degrau abaixo, sem embolar todo mundo.
   // Elástico leve: posição se ganha no braço, não no vai-e-vem.
   const LEVELS = {
@@ -2871,11 +2871,11 @@
   };
   const bossCfg = () => BOSS[normCat((champ && champ.level) || level)];
 
-  // grupo de elite: Salles (com dois L, outra pessoa) é o mais forte de propósito,
+  // grupo de elite: João (com dois L, outra pessoa) é o mais forte de propósito,
   // sempre ultrapassando e disputando ponta a ponta; os outros quatro revezam na
   // briga. offset = ritmo acima/abaixo da base da categoria (LEVELS.eliteBase).
   const ELITE = [
-    { name: 'Salles', offset: 0.015, personality: 'agressivo' },
+    { name: 'João', offset: 0.015, personality: 'agressivo' },
     { name: 'Jadson', offset: 0.005, personality: 'reta' },
     { name: 'Thiago', offset: 0.002, personality: 'equilibrado' },
     { name: 'Riquelme', offset: -0.002, personality: 'pressao' },
@@ -2966,7 +2966,7 @@
       // o "Sales" de outro número é a identidade do jogador; como rival só entra o chefão #50
       // (e, jogando como Sales, nem ele: o jogador é o #50)
       const others = pool.filter(r => r !== me && !samePerson(r) && !(/^sales$/i.test(r.name.trim()) && !isBoss(r)));
-      // elite (Salles + 4) e chefão correm sempre; o resto do grid é sorteado.
+      // elite (João + 4) e chefão correm sempre; o resto do grid é sorteado.
       // Se a lista do painel não tiver os nomes da elite, os primeiros da lista
       // assumem o papel, para a briga existir com qualquer elenco.
       const lv = levelCfg();
@@ -3023,7 +3023,7 @@
       const r = chosen[slot];
       rivals.push({
         name: r.name, number: r.number, dist, x: lane, targetX: lane, speed: 0,
-        ace: !!r.ace, boss: !!r.boss, phase: r.boss ? 0 : /^k[aá]ssia$/i.test(r.name.trim()) ? Math.PI : /^salles$/i.test(r.name.trim()) ? Math.PI / 2 : Math.random() * Math.PI * 2, // Sales e Kássia revezam na topada contigo turboTime: 0, turboCd: 4 + Math.random() * 4,
+        ace: !!r.ace, boss: !!r.boss, phase: r.boss ? 0 : /^k[aá]ssia$/i.test(r.name.trim()) ? Math.PI : /^joão$/i.test(r.name.trim()) ? Math.PI / 2 : Math.random() * Math.PI * 2, // Sales e Kássia revezam na topada contigo turboTime: 0, turboCd: 4 + Math.random() * 4,
         // elite sobe pouco por etapa (já começa forte); chefão tem ritmo próprio
         skill: r.boss
           ? bossCfg().skill + (stage ? (normCat(level) === 'profissional' ? [0.03, 0.044, 0.058][champ.stage] : [0, 0.008, 0.012][champ.stage]) : 0)
@@ -3199,9 +3199,9 @@
       if (r.mistakeTime > 0) personalityPace *= 0.94;
       let target = MAX_SPEED * r.skill * curvePenalty * rubber * pace * personalityPace * (r.turboTime > 0 ? 1.15 : 1);
       let response = r.turboTime > 0 ? 2 : 0.9;
-      // duelo pau a pau: Sales, Kássia e Salles ultrapassam e são ultrapassados
+      // duelo pau a pau: Sales, Kássia e João ultrapassam e são ultrapassados
       // 2-3 vezes por corrida e chegam colados até a linha de chegada
-      const duelist = r.boss || /^(k[aá]ssia|salles)$/i.test(r.name.trim());
+      const duelist = r.boss || /^(k[aá]ssia|joão)$/i.test(r.name.trim());
       if (duelist && !r.finishTime) {
         const duel = bossDuelTarget(r, pd, curvePenalty);
         if (duel) { target = duel; response = 2.5; }
@@ -3367,7 +3367,11 @@
 
   // chama do turbo saindo da ponteira: núcleo branco, miolo amarelo, borda laranja e clarão
   function drawFlames(cx, bottom, w) {
-    const fx = cx + w * 0.45, fy = bottom - w * 0.16;
+    // fogo dos dois lados do kart (pedido dos jogadores)
+    for (const side of [-1, 1]) drawFlame(cx + side * w * 0.45, bottom, w);
+  }
+  function drawFlame(fx, bottom, w) {
+    const fy = bottom - w * 0.16;
     const flick = 0.82 + Math.random() * 0.4;
     const len = w * 0.62 * flick;
     const glow = ctx.createRadialGradient(fx, fy + len * 0.3, 0, fx, fy + len * 0.3, w * 0.42);
