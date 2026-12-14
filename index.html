@@ -1168,7 +1168,10 @@
     const btn = $('btnRanking');
     // senha pessoal é uma vez só: com identidade salva, o botão some
     // e o resultado entra automático a cada corrida
-    if (btn) btn.style.display = rankingEnabled() && !rankingIdentity() ? '' : 'none';
+    const idNow = rankingIdentity();
+    const nameNow = rankingNormName(storage.get('kart_turbo_name') || '');
+    if (btn) btn.style.display = rankingEnabled()
+      && (!idNow || (nameNow && idNow.playerKey !== rankingPlayerKey(nameNow))) ? '' : 'none';
   }
   function fsEncode(v) {
     if (v === null || v === undefined) return { nullValue: null };
