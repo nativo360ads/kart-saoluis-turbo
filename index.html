@@ -2887,12 +2887,12 @@
   // A distância desejada oscila numa onda; a velocidade dele acompanha a do jogador e corrige o erro.
   // Na reta final ele para de "dançar" e corre no limite: aí vence quem pilotar melhor.
   const DUEL = {
-    period: 55,          // segundos de uma ida e volta (bem menos vai-e-vem)
-    amp: 0.35,           // amplitude da onda, em segundos de distância
-    bias: 0.15,          // vantagem média dele (s); no GP 2 ele fica mais à frente
-    biasGp2: 0.3,
-    endAt: 0.88,         // fração da corrida em que começa a briga final
-    endAtGp2: 0.85
+    period: 26,          // segundos de uma ida e volta (bem menos vai-e-vem)
+    amp: 0.55,           // amplitude da onda, em segundos de distância
+    bias: 0.05,          // vantagem média dele (s); no GP 2 ele fica mais à frente
+    biasGp2: 0.12,
+    endAt: 0.93,         // fração da corrida em que começa a briga final
+    endAtGp2: 0.93
   };
   function bossDuelTarget(r, pd, curvePenalty) {
     if (raceTime < 2) return 0;
@@ -2905,7 +2905,7 @@
     const err = desired - (r.dist - pd);
     // cola no jogador para disputar, mas limitado ao ritmo dele: jogador muito
     // rápido não arrasta o chefão junto, e jogador lento não segura o chefão
-    return clamp(player.speed + err * 0.7, own * 0.94, own * 1.03);
+    return clamp(player.speed + err * 0.9, own * 0.92, own * 1.07);
   }
   const POINTS = [10, 8, 6, 5, 4, 3, 2, 1];
   let champ = null;          // { stage, roster, points: { chave: pts }, totalMs, bestLap, overtakes }
@@ -3023,11 +3023,11 @@
       const r = chosen[slot];
       rivals.push({
         name: r.name, number: r.number, dist, x: lane, targetX: lane, speed: 0,
-        ace: !!r.ace, boss: !!r.boss, phase: Math.random() * Math.PI * 2, turboTime: 0, turboCd: 4 + Math.random() * 4,
+        ace: !!r.ace, boss: !!r.boss, phase: r.boss ? 0 : /^k[aá]ssia$/i.test(r.name.trim()) ? Math.PI : /^salles$/i.test(r.name.trim()) ? Math.PI / 2 : Math.random() * Math.PI * 2, // Sales e Kássia revezam na topada contigo turboTime: 0, turboCd: 4 + Math.random() * 4,
         // elite sobe pouco por etapa (já começa forte); chefão tem ritmo próprio
         skill: r.boss
-          ? bossCfg().skill + (stage ? [0, 0.014, 0.03][champ.stage] : 0)
-          : r.baseSkill + (stage ? (r.ace ? [-0.004, 0.01, 0.024][champ.stage] : stage.rivalBoost * 0.35) : 0),
+          ? bossCfg().skill + (stage ? [0.03, 0.044, 0.058][champ.stage] : 0)
+          : r.baseSkill + (stage ? (r.ace ? [0.024, 0.036, 0.048][champ.stage] : stage.rivalBoost * 0.35) : 0),
         personality: r.personality || 'equilibrado', mistakeTime: 0, mistakeCd: 3 + Math.random() * 4,
         kart: {
           body: r.pal[2] || KART_YELLOW, suit: r.boss ? '#2f3a36' : r.pal[0], helmet: r.pal[1], number: r.number,
@@ -3199,7 +3199,10 @@
       if (r.mistakeTime > 0) personalityPace *= 0.94;
       let target = MAX_SPEED * r.skill * curvePenalty * rubber * pace * personalityPace * (r.turboTime > 0 ? 1.15 : 1);
       let response = r.turboTime > 0 ? 2 : 0.9;
-      if (r.boss && !r.finishTime) {
+      // duelo pau a pau: Sales, Kássia e Salles ultrapassam e são ultrapassados
+      // 2-3 vezes por corrida e chegam colados até a linha de chegada
+      const duelist = r.boss || /^(k[aá]ssia|salles)$/i.test(r.name.trim());
+      if (duelist && !r.finishTime) {
         const duel = bossDuelTarget(r, pd, curvePenalty);
         if (duel) { target = duel; response = 2.5; }
       }
