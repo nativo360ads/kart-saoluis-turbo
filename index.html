@@ -2943,10 +2943,10 @@
     const gp2 = champ && champ.stage === 1;
     const own = MAX_SPEED * r.skill * curvePenalty * (r.turboTime > 0 ? 1.15 : 1);
     const progress = (pd - raceStartZ()) / (LAPS * trackLength);
-    const mustWin0 = champ && champ.stage === 2 && (champ.playerWins || 0) >= 2;
+    const mustWin0 = champ && champ.stage === (champ.rivalWinStage ?? 2) && (champ.playerWins || 0) >= champ.stage;
     if (progress > (gp2 ? DUEL.endAtGp2 : DUEL.endAt) && !mustWin0) return own;
     const second = MAX_SPEED * 0.9;                       // distância percorrida em ~1 s
-    const mustWin = champ && champ.stage === 2 && (champ.playerWins || 0) >= 2;
+    const mustWin = champ && champ.stage === (champ.rivalWinStage ?? 2) && (champ.playerWins || 0) >= champ.stage;
     if (mustWin && progress > 0.55 && r.dist < pd) return Math.max(own * 1.35, player.speed * 1.12);
     const bias = (gp2 ? DUEL.biasGp2 : DUEL.bias) + (mustWin ? 0.6 : 0.12);
     const desired = second * (bias + DUEL.amp * Math.sin((2 * Math.PI * raceTime) / DUEL.period + r.phase));
@@ -3074,9 +3074,9 @@
         // elite sobe pouco por etapa (já começa forte); chefão tem ritmo próprio
         skill: r.boss
           ? bossCfg().skill + (stage ? (normCat(level) === 'profissional' ? [0.03, 0.044, 0.058][champ.stage] : [0, 0.008, 0.012][champ.stage]) : 0)
-            + (champ && champ.stage === 2 && (champ.playerWins || 0) >= 2 ? 0.09 : 0)
+            + (champ && champ.stage === (champ.rivalWinStage ?? 2) && (champ.playerWins || 0) >= champ.stage ? 0.09 : 0)
           : r.baseSkill + (stage ? (r.ace ? (normCat(level) === 'profissional' ? [0.024, 0.036, 0.048][champ.stage] : [-0.006, 0.004, 0.008][champ.stage]) : stage.rivalBoost * 0.35) : 0)
-            + (champ && champ.stage === 2 && (champ.playerWins || 0) >= 2 && r.ace ? 0.08 : 0),
+            + (champ && champ.stage === (champ.rivalWinStage ?? 2) && (champ.playerWins || 0) >= champ.stage && r.ace ? 0.08 : 0),
         personality: r.personality || 'equilibrado', mistakeTime: 0, mistakeCd: 3 + Math.random() * 4,
         kart: {
           body: r.pal[2] || KART_YELLOW, suit: r.boss ? '#2f3a36' : r.pal[0], helmet: r.pal[1], number: r.number,
@@ -3834,7 +3834,7 @@
       return { name: e.me ? player.name : e.ref.name, number: e.me ? player.number : e.ref.number, me: e.me, ms: t * 1000 };
     }).sort((a, b) => a.ms - b.ms);
     // TRAVA ABSOLUTA: usuário nunca ganha as 3 corridas do campeonato
-    if (champ && champ.stage === 2 && (champ.playerWins || 0) >= 2 && entries[0] && entries[0].me) {
+    if (champ && champ.stage === (champ.rivalWinStage ?? 2) && (champ.playerWins || 0) >= champ.stage && entries[0] && entries[0].me) {
       const rival = entries.find(e => !e.me && /^(sales|k[aá]ssia|joão)$/i.test(e.name.trim())) || entries[1];
       if (rival) { rival.ms = entries[0].ms - 1; entries.sort((a, b) => a.ms - b.ms); }
     }
@@ -3956,7 +3956,7 @@
   }
 
   function startChampionship() {
-    champ = { stage: 0, roster: null, points: {}, totalMs: 0, bestLap: Infinity, overtakes: 0, level };
+    champ = { stage: 0, roster: null, points: {}, totalMs: 0, bestLap: Infinity, overtakes: 0, level, rivalWinStage: Math.random() < 0.5 ? 1 : 2 };
     startRace();
   }
 
