@@ -957,7 +957,7 @@
   function rankingWeekStart(d = new Date()) {
     // desafio lançado em 14/12/2026: semana zerada daí até sábado 23h59;
     // domingo 00h já é a semana nova normal
-    if (d < new Date(2026, 11, 20)) return '2026-12-14-desafio';
+    if (d < new Date(2026, 11, 20)) return '2026-12-14-desafio2';
     const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
     x.setDate(x.getDate() - ((x.getDay() + 6) % 7) + (x.getDay() === 0 ? 7 : 0));
     return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
@@ -1026,7 +1026,8 @@
         archives.push(pilot);
         s.lastWeekPilot[cat] = pilot;
       }
-      s.categories[cat] = { ...rankingEmptySummaryCat(),
+      s.categories[cat] = cur.includes('desafio') ? rankingEmptySummaryCat()
+        : { ...rankingEmptySummaryCat(),
         bestLap: s.categories[cat].bestLap, titles: s.categories[cat].titles,
         bestLapTop: s.categories[cat].bestLapTop, titlesTop: s.categories[cat].titlesTop };
     }
@@ -4380,7 +4381,7 @@
     const week = readWeek();
     const pts = weekPoints(week);
     const myName = (storage.get('kart_turbo_name') || '').trim();
-    const summaryCat = (rankingEnabled() && rankingSummary && rankingSummary.categories)
+    const summaryCat = (rankingEnabled() && rankingSummary && rankingSummary.categories && rankingSummary.weekStart === rankingWeekStart())
       ? rankingSummary.categories[level] : null;
     // Piloto da Semana GERAL: soma os pontos dos dois campeonatos;
     // desempate pela melhor volta no João Salem
