@@ -561,7 +561,7 @@
           <div class="week-prize" id="week-prize"></div>
         </div>
       </div>
-      <p class="week-legend">Piloto da Semana: campeonato vencido 3 pts • corrida vencida 1 pt, de segunda a domingo.</p>
+      <p class="week-legend">Piloto da Semana: campeonato vencido 3 pts • corrida vencida 1 pt, de segunda a sábado.</p>
 
       <div class="home-ranking-head">
         <div class="home-ranking-title">🔥 Ranking para destronar</div>
@@ -4010,7 +4010,7 @@
     const newLap = isFinite(bestLap) && saveRec('bestLapMs', bestLap, cat);
     if (newLap) storage.set(recKey('bestLapHolder', cat), player.name);
     const rivalBestAvgMs = Math.min(...entries.filter(e => !e.me).map(e => e.ms / LAPS));
-    const raceBestLapFlag = myPos === 1; // Piloto da Semana: corrida vencida = 1 ponto
+    const raceBestLapFlag = myPos === 1 && new Date().getDay() !== 0; // semana seg–sáb; domingo não pontua
     addWeekResult({ raceBestLap: raceBestLapFlag, bestLapMs: isFinite(bestLap) ? bestLap : 0, cat });
     queueRankingResult({ resultId: `race-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
       kind: 'race', name: player.name, category: cat, bestLapMs: Math.round(bestLap),
