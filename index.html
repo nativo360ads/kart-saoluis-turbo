@@ -1330,6 +1330,15 @@
         }
         return closed.summary;
       },
+      async bumpStat(field, now = Date.now()) {
+        const auth = await ensureAuth();
+        await transact(auth.idToken, ['public/summary'], (get) => {
+          const sum = get('public/summary') || rankingEmptySummary(now);
+          const stats = { visits: 0, races: 0, ...(sum.stats || {}) };
+          stats[field] = (stats[field] || 0) + 1;
+          return [writeDoc('public/summary', { ...sum, stats, updatedAt: now })];
+        });
+      },
       async register(name, pin, now = Date.now()) {
         const key = rankingPlayerKey(name);
         if (!key || !/^\d{4,6}$/.test(String(pin || ''))) throw new Error('nome ou PIN inválido (4 a 6 números)');
@@ -1456,6 +1465,7 @@
   }
   function queueRankingResult(result) {
     if (!rankingEnabled()) return;
+    if (result.kind === 'race') rankingBackend().bumpStat('races').catch(() => {});
     const q = readJson(RANKING_QUEUE_KEY, []);
     if (!q.some(x => x.resultId === result.resultId)) q.push(result);
     while (q.length > 50) q.shift();
@@ -1580,6 +1590,12 @@
     rankingStatus(rankingEnabled() ? ($('ranking-status') || {}).textContent || '' : '');
     if (!rankingEnabled()) return;
     refreshRankingSummary();
+    try {
+      if (!sessionStorage.getItem('kart_visit_counted')) {
+        sessionStorage.setItem('kart_visit_counted', '1');
+        rankingBackend().bumpStat('visits').catch(() => {});
+      }
+    } catch (e) {}
     const pending = readJson(RANKING_QUEUE_KEY, []).length;
     if (pending) rankingStatus(rankingIdentity()
       ? `⏳ ${pending} resultado(s) guardado(s) neste aparelho, enviando pro ranking...`
@@ -4330,8 +4346,10 @@
     $('cfgAdminPassword').value = '';
     $('cfgAdminPin').value = '';
     const m = readJson(METRICS_KEY, {});
+    const gs = (rankingSummary && rankingSummary.stats) || {};
     $('metrics-box').textContent =
-      `Jogadores neste aparelho: ${m.players || 0} • Corridas iniciadas: ${m.racesStarted || 0} • terminadas: ${m.racesFinished || 0} • ` +
+      `🌍 Divulgação: ${gs.visits || 0} visitas ao link • ${gs.races || 0} corridas terminadas (todos os aparelhos). ` +
+      `Neste aparelho: jogadores ${m.players || 0} • corridas iniciadas ${m.racesStarted || 0} • terminadas ${m.racesFinished || 0} • ` +
       `Cliques WhatsApp: ${m.whatsappClicks || 0} • cupom: ${m.couponClicks || 0} • patrocinador: ${m.sponsorClicks || 0} • compartilhamentos: ${m.shares || 0}`;
     cfgOverlay.classList.add('show');
   }
