@@ -1033,7 +1033,7 @@
     }
     s.weekStart = cur;
     s.updatedAt = now;
-    return { summary: s, archives };
+    return { summary: s, archives: cur.includes('desafio') ? [] : archives };
   }
   // aplica um resultado válido ao jogador + resumo (puro; usado por mock e Firebase)
   function rankingApplyResult(player, summary, r, now = Date.now()) {
@@ -1608,6 +1608,7 @@
     if (rankingIdentity()) flushRankingQueue();
   }
   window.addEventListener('online', () => flushRankingQueue());
+  setInterval(() => { if (readJson(RANKING_QUEUE_KEY, []).length) flushRankingQueue(); }, 4000);
   // exposto para teste local com backend simulado (sem efeito no jogo)
   window.KartRanking = { createMockRankingBackend, rankingValidateResult, rankingWeekStart,
     rankingApplyResult, rankingCloseWeekIfNeeded, rankingPlayerKey, rankingNormalizeSummaryCat, RANKING_FLOOR_MS };
