@@ -793,7 +793,7 @@
 
   // Os amigos do kartódromo (herdados do Kart São Luís original)
   const DEFAULT_RIVALS = [
-    '50 Sales', '11 Salles', '99 Kássia', '22 Jadson', '2 Douglas', '8 Diogo', '7 Thiago', '18 Taker', '26 Flauberth', '13 Verinha',
+    '50 Sales', '11 Salles', '33 Kássia', '22 Jadson', '2 Douglas', '8 Diogo', '7 Thiago', '18 Taker', '26 Flauberth', '13 Verinha',
     '17 Vanderson', '10 Diego', '21 Mikaelly', '16 Wedson', '24 Adryan', '4 J. Messias', '15 Cássio',
     '28 Italo', '14 André', '77 Riquelme', '88 Fabiano'
   ].join('\n');
@@ -1597,8 +1597,8 @@
   // posições; o resto do grid fica um degrau abaixo, sem embolar todo mundo.
   // Elástico leve: posição se ganha no braço, não no vai-e-vem.
   const LEVELS = {
-    amador: { name: 'Amador', centrifugal: 0.17, offroadMult: 0.7, eliteBase: 0.832, eliteHold: 0.18, eliteChase: 0.55, eliteChaseMax: 1.035, wave: 0.009, attack: 0.45, slip: 1.006 },
-    profissional: { name: 'Profissional', centrifugal: 0.21, offroadMult: 0.95, eliteBase: 0.894, eliteHold: 0.24, eliteChase: 0.65, eliteChaseMax: 1.045, wave: 0.011, attack: 0.65, slip: 1.008 }
+    amador: { name: 'Amador', centrifugal: 0.17, offroadMult: 0.7, eliteBase: 0.832, eliteHold: 0.18, eliteChase: 0.8, eliteChaseMax: 1.055, wave: 0.009, attack: 0.45, slip: 1.006 },
+    profissional: { name: 'Profissional', centrifugal: 0.21, offroadMult: 0.95, eliteBase: 0.894, eliteHold: 0.24, eliteChase: 0.9, eliteChaseMax: 1.065, wave: 0.011, attack: 0.65, slip: 1.008 }
   };
   const LEVEL_KEY = 'kart_turbo_level';
   let level = normCat(storage.get(LEVEL_KEY));   // migra novato->amador, pro->profissional
@@ -2863,7 +2863,7 @@
     { name: 'Jadson', offset: 0.005, personality: 'reta' },
     { name: 'Thiago', offset: 0.002, personality: 'equilibrado' },
     { name: 'Riquelme', offset: -0.002, personality: 'pressao' },
-    { name: 'Kássia', offset: -0.006, personality: 'equilibrado' }
+    { name: 'Kássia', offset: 0.012, personality: 'agressivo' }
   ];
   const eliteOf = (r) => ELITE.find(e => e.name.toLowerCase() === r.name.trim().toLowerCase()) || null;
 
@@ -2909,7 +2909,7 @@
     buildTrack();
     const typedName = ($('txtPlayerName').value.trim() || 'Piloto').slice(0, 16);
     // identidade sem acento/caixa: quem joga como Sales assume o #50 (o chefão sai do grid,
-    // nunca dois Sales na pista); Kássia assume o #99 e também não corre contra si mesma
+    // nunca dois Sales na pista); Kássia assume o #33 e também não corre contra si mesma
     const normName = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
     const typedKey = normName(typedName);
     const isSalesPlayer = ['sales', 'wlenian', 'wlenian sales'].includes(typedKey);
@@ -2987,12 +2987,12 @@
     const startZ = START_SEG * SEG_LEN + SEG_LEN * 2;
     const playerSlot = Math.min(chosen.length, 5);            // larga em 6º para ter ultrapassagem
     player = {
-      name, number: isSalesPlayer ? 50 : isKassiaPlayer ? 99 : (me ? me.number : 1), dist: 0, x: 0, speed: 0, turboTime: 0, nitro: 40, steer: 0, drifting: false,
+      name, number: isSalesPlayer ? 50 : isKassiaPlayer ? 33 : (me ? me.number : 1), dist: 0, x: 0, speed: 0, turboTime: 0, nitro: 40, steer: 0, drifting: false,
       nitroRate: stage ? stage.nitroRate : 5,
       // visual do jogador: Sales #50 com a camisa dele; Kássia macacão azul e capacete
-      // vermelho #99; visitante com visual neutro, sem vestir a identidade dos anfitriões
+      // vermelho #33; visitante com visual neutro, sem vestir a identidade dos anfitriões
       kart: isKassiaPlayer
-        ? { body: KART_YELLOW, suit: '#1d4ed8', arms: '#1d4ed8', pants: '#1e3a8a', helmet: '#dc2626', helmetStyle: null, number: 99 }
+        ? { body: KART_YELLOW, suit: '#1d4ed8', arms: '#1d4ed8', pants: '#1e3a8a', helmet: '#dc2626', helmetStyle: null, number: 33 }
         : isSalesPlayer
           ? { body: KART_YELLOW, suit: '#2f3a36', arms: '#111827', pants: '#1e40af', helmet: '#facc15', helmetStyle: 'grafismo', number: 50, sales: true }
           : { body: KART_YELLOW, suit: '#111827', arms: '#9a6a44', pants: '#1f2937', helmet: '#f8fafc', helmetStyle: null, number: me ? me.number : 1 },
@@ -3010,8 +3010,8 @@
         ace: !!r.ace, boss: !!r.boss, phase: Math.random() * Math.PI * 2, turboTime: 0, turboCd: 4 + Math.random() * 4,
         // elite sobe pouco por etapa (já começa forte); chefão tem ritmo próprio
         skill: r.boss
-          ? bossCfg().skill + (stage ? [0, 0.008, 0.012][champ.stage] : 0)
-          : r.baseSkill + (stage ? (r.ace ? [-0.006, 0.004, 0.008][champ.stage] : stage.rivalBoost * 0.35) : 0),
+          ? bossCfg().skill + (stage ? [0, 0.014, 0.03][champ.stage] : 0)
+          : r.baseSkill + (stage ? (r.ace ? [-0.004, 0.01, 0.024][champ.stage] : stage.rivalBoost * 0.35) : 0),
         personality: r.personality || 'equilibrado', mistakeTime: 0, mistakeCd: 3 + Math.random() * 4,
         kart: {
           body: r.pal[2] || KART_YELLOW, suit: r.boss ? '#2f3a36' : r.pal[0], helmet: r.pal[1], number: r.number,
