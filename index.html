@@ -1333,9 +1333,12 @@
         if (err) throw new Error(err);
         const auth = await ensureAuth();
         let outSummary = null, duplicate = false;
+        // results/{id} não entra no batchGet: as regras negam leitura da
+        // auditoria ao jogador (só admin lê) e isso derrubava o envio todo
+        // com 403. A idempotência fica na pré-condição exists:false.
+        try {
         await transact(auth.idToken,
-          [`players/${key}`, 'public/summary', `results/${r.resultId}`], (get) => {
-            if (get(`results/${r.resultId}`)) { duplicate = true; outSummary = get('public/summary'); return []; }
+          [`players/${key}`, 'public/summary'], (get) => {
             const player = get(`players/${key}`);
             if (!player) throw new Error('jogador não registrado');
             const last = player.lastSubmitAt || 0;
@@ -1347,6 +1350,10 @@
               writeDoc(`results/${r.resultId}`, { ...r, playerKey: key, at: now }, false),
               writeDoc('public/summary', applied.summary)];
           });
+        } catch (e) {
+          if (e.code === 'FAILED_PRECONDITION') duplicate = true; // resultId já gravado
+          else throw e;
+        }
         return { duplicate, summary: outSummary };
       },
       async adminLogin(email, password) {
