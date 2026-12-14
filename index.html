@@ -1430,7 +1430,15 @@
     storage.set(RANKING_QUEUE_KEY, JSON.stringify(q));
     const id = rankingIdentity();
     if (id && id.playerKey === rankingPlayerKey(result.name)) flushRankingQueue();
-    else rankingStatus('🏆 Toque em “Registrar no ranking” para entrar no quadro universal.');
+    else {
+      rankingStatus('🏆 Toque em “Registrar no ranking” para entrar no quadro universal.');
+      // primeira vez: abre a definição de acesso sozinha no pódio,
+      // pra pessoa ver o nome no quadro sem caçar botão
+      if (!window.__kartAccessAsked || Date.now() - window.__kartAccessAsked > 30000) {
+        window.__kartAccessAsked = Date.now();
+        setTimeout(() => { if (!rankingIdentity()) registerRankingFromResult(); }, 700);
+      }
+    }
   }
   let rankingFlushing = false;
   async function flushRankingQueue() {
@@ -3817,7 +3825,7 @@
     $('lobby-step-home').hidden = !home;
     $('lobby-step-mari').hidden = home;
     $('lobby').scrollTop = 0;
-    if (home) renderWeekPilot();
+    if (home) { renderWeekPilot(); refreshRankingSummary(true); } // quadro sempre fresco ao voltar
   }
   function backToLobby() {
     champ = null;
