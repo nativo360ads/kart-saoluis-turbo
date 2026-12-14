@@ -2910,8 +2910,8 @@
   // Ritmo de elite, um fio acima do grupo, sem virar foguete no GP 2.
   const isBoss = (r) => r.number === 50 && /^sales$/i.test(r.name.trim());
   const BOSS = {
-    amador: { skill: 0.848, wave: 0.01, attack: 0.55 },
-    profissional: { skill: 0.908, wave: 0.012, attack: 0.75 }
+    amador: { skill: 0.862, wave: 0.01, attack: 0.55 },
+    profissional: { skill: 0.922, wave: 0.012, attack: 0.75 }
   };
   const bossCfg = () => BOSS[normCat((champ && champ.level) || level)];
 
@@ -2919,11 +2919,11 @@
   // sempre ultrapassando e disputando ponta a ponta; os outros quatro revezam na
   // briga. offset = ritmo acima/abaixo da base da categoria (LEVELS.eliteBase).
   const ELITE = [
-    { name: 'João', offset: 0.015, personality: 'agressivo' },
-    { name: 'Jadson', offset: 0.005, personality: 'reta' },
-    { name: 'Thiago', offset: 0.002, personality: 'equilibrado' },
+    { name: 'João', offset: 0.024, personality: 'agressivo' },
+    { name: 'Jadson', offset: 0.012, personality: 'reta' },
+    { name: 'Thiago', offset: 0.009, personality: 'equilibrado' },
     { name: 'Riquelme', offset: -0.002, personality: 'pressao' },
-    { name: 'Kássia', offset: 0.012, personality: 'agressivo' }
+    { name: 'Kássia', offset: 0.021, personality: 'agressivo' }
   ];
   const eliteOf = (r) => ELITE.find(e => e.name.toLowerCase() === r.name.trim().toLowerCase()) || null;
 
@@ -3071,7 +3071,9 @@
         // elite sobe pouco por etapa (já começa forte); chefão tem ritmo próprio
         skill: r.boss
           ? bossCfg().skill + (stage ? (normCat(level) === 'profissional' ? [0.03, 0.044, 0.058][champ.stage] : [0, 0.008, 0.012][champ.stage]) : 0)
-          : r.baseSkill + (stage ? (r.ace ? (normCat(level) === 'profissional' ? [0.024, 0.036, 0.048][champ.stage] : [-0.006, 0.004, 0.008][champ.stage]) : stage.rivalBoost * 0.35) : 0),
+            + (champ && champ.stage === 2 && (champ.playerWins || 0) >= 2 ? 0.055 : 0)
+          : r.baseSkill + (stage ? (r.ace ? (normCat(level) === 'profissional' ? [0.024, 0.036, 0.048][champ.stage] : [-0.006, 0.004, 0.008][champ.stage]) : stage.rivalBoost * 0.35) : 0)
+            + (champ && champ.stage === 2 && (champ.playerWins || 0) >= 2 && r.ace ? 0.045 : 0),
         personality: r.personality || 'equilibrado', mistakeTime: 0, mistakeCd: 3 + Math.random() * 4,
         kart: {
           body: r.pal[2] || KART_YELLOW, suit: r.boss ? '#2f3a36' : r.pal[0], helmet: r.pal[1], number: r.number,
@@ -3850,6 +3852,7 @@
         const key = e.me ? champKey(player) : champKey(e);
         champ.points[key] = (champ.points[key] || 0) + (POINTS[i] || 0);
       });
+      if (myPos === 1) champ.playerWins = (champ.playerWins || 0) + 1;
       champ.totalMs += totalMs;
       champ.bestLap = Math.min(champ.bestLap, bestLap);
       champ.overtakes += overtakes;
