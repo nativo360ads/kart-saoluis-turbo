@@ -1641,8 +1641,8 @@
   // posições; o resto do grid fica um degrau abaixo, sem embolar todo mundo.
   // Elástico leve: posição se ganha no braço, não no vai-e-vem.
   const LEVELS = {
-    amador: { name: 'Circuito de Rua — São Luís', centrifugal: 0.21, offroadMult: 0.95, eliteBase: 0.894, eliteHold: 0.24, eliteChase: 0.9, eliteChaseMax: 1.065, wave: 0.011, attack: 0.65, slip: 1.008 },
-    profissional: { name: 'Profissional', centrifugal: 0.21, offroadMult: 0.95, eliteBase: 0.894, eliteHold: 0.24, eliteChase: 0.9, eliteChaseMax: 1.065, wave: 0.011, attack: 0.65, slip: 1.008 }
+    amador: { name: 'Circuito de Rua — São Luís', centrifugal: 0.21, offroadMult: 0.95, eliteBase: 0.902, eliteHold: 0.26, eliteChase: 0.98, eliteChaseMax: 1.075, wave: 0.011, attack: 0.65, slip: 1.008 },
+    profissional: { name: 'Profissional', centrifugal: 0.21, offroadMult: 0.95, eliteBase: 0.902, eliteHold: 0.26, eliteChase: 0.98, eliteChaseMax: 1.075, wave: 0.011, attack: 0.65, slip: 1.008 }
   };
   const LEVEL_KEY = 'kart_turbo_level';
   let level = normCat(storage.get(LEVEL_KEY));   // migra novato->amador, pro->profissional
@@ -3033,8 +3033,8 @@
   // Ritmo de elite, um fio acima do grupo, sem virar foguete no GP 2.
   const isBoss = (r) => r.number === 50 && /^sales$/i.test(r.name.trim());
   const BOSS = {
-    amador: { skill: 0.945, wave: 0.01, attack: 0.55 },
-    profissional: { skill: 0.945, wave: 0.012, attack: 0.75 }
+    amador: { skill: 0.952, wave: 0.01, attack: 0.55 },
+    profissional: { skill: 0.952, wave: 0.012, attack: 0.75 }
   };
   const bossCfg = () => BOSS[normCat((champ && champ.level) || level)];
 
