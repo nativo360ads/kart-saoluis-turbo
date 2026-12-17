@@ -1134,7 +1134,7 @@
     sc.weekTop = (sc.weekTop || []).filter(e => e.name !== p.name);
     if (c.week.points > 0) sc.weekTop.push({ name: p.name, points: c.week.points, bestLapMs: c.week.bestLapMs });
     sc.weekTop.sort((a, b) => b.points - a.points || (a.bestLapMs || Infinity) - (b.bestLapMs || Infinity));
-    sc.weekTop = sc.weekTop.slice(0, 5);
+    sc.weekTop = sc.weekTop.slice(0, 100); // todos: geral soma as 2 categorias, top5 escondia quem pontua nas duas
     if (!sc.weekBestLap || r.bestLapMs < sc.weekBestLap.ms) sc.weekBestLap = { name: p.name, ms: r.bestLapMs };
     sc.bestLapTop = rankingTopUpsert(sc.bestLapTop, { name: p.name, ms: c.bestLapMs }, rankingByBestLap);
     sc.bestLap = sc.bestLapTop[0] || null;
@@ -1166,7 +1166,7 @@
       sc.bestLap = sc.bestLapTop[0] || null;
       sc.titles = sc.titlesTop[0] || null;
       sc.weekTop.sort((a, b) => b.points - a.points || (a.bestLapMs || Infinity) - (b.bestLapMs || Infinity));
-      sc.weekTop = sc.weekTop.slice(0, 5);
+      sc.weekTop = sc.weekTop.slice(0, 100); // todos: geral soma as 2 categorias, top5 escondia quem pontua nas duas
       sc.weekLeader = rankingWeekLeader(sc);
       s.categories[cat] = sc;
     }
@@ -1195,7 +1195,7 @@
       players, archives,
       async getSummary(now = Date.now()) {
         const closed = rankingCloseWeekIfNeeded(summary, now);
-        summary = closed.summary;
+        summary = rankingRebuildSummary(closed.summary, [...players.values()]);
         closed.archives.forEach(a => archives.set(`${a.weekStart}_${a.category}`, a));
         return JSON.parse(JSON.stringify(summary));
       },
@@ -1216,24 +1216,11 @@
       async verifyPin(name, pin, now = Date.now()) {
         const key = rankingPlayerKey(name);
         if (!key || !/^\d{4,6}$/.test(String(pin || ''))) throw new Error('nome ou PIN inválido (4 a 6 números)');
-        const auth = await ensureAuth();
-        let existing = null;
-        try { existing = fsDocData(await fsFetch(`/players/${key}`, {}, auth.idToken)); }
-        catch (e) { if (!/NOT_FOUND|404/.test(e.message)) throw e; }
-        if (!existing) return { exists: false, ok: false };
-        if (!existing.pinSalt) throw new Error('nome sem PIN registrado');
-        const candidate = await rankingPinHash(pin, existing.pinSalt);
-        try {
-          await transact(auth.idToken, [`players/${key}`], (get) => {
-            const p = get(`players/${key}`);
-            return [writeDoc(`claims/${auth.uid}`, { playerKey: key, pinHashCandidate: candidate }),
-              writeDoc(`players/${key}`, { ...p, updatedAt: now })];
-          });
-          return { exists: true, ok: true };
-        } catch (e) {
-          if (e.status === 403 || /PERMISSION_DENIED/.test(e.message)) return { exists: true, ok: false };
-          throw e;
-        }
+        if (!players.has(key)) return { exists: false, ok: false };
+        const priv = privates.get(key);
+        if (!priv || !priv.salt) throw new Error('nome sem PIN registrado');
+        const ok = await rankingPinHash(pin, priv.salt) === priv.pinHash;
+        return { exists: true, ok };
       },
       async submit(r, now = Date.now()) {
         const key = rankingPlayerKey(r.name);
@@ -1245,7 +1232,7 @@
         if (last && now - last < RANKING_MIN_GAP_MS[r.kind]) throw new Error('envio rápido demais, aguarde');
         const applied = rankingApplyResult(players.get(key), summary, r, now);
         players.set(key, applied.player);
-        summary = applied.summary;
+        summary = rankingRebuildSummary(applied.summary, [...players.values()]);
         applied.archives.forEach(a => archives.set(`${a.weekStart}_${a.category}`, a));
         results.set(r.resultId, { ...r, at: now });
         return { duplicate: false, summary: JSON.parse(JSON.stringify(summary)) };
@@ -1258,30 +1245,8 @@
           const p = players.get(key);
           players.set(key, { ...rankingEmptyPlayer(p.name, p.ownerUid, p.createdAt, p.pinSalt), updatedAt: now });
         } else throw new Error('ação inválida');
-        const lastWeekPilot = summary ? summary.lastWeekPilot : { amador: null, profissional: null };
-        summary = rankingEmptySummary(now);
-        summary.lastWeekPilot = lastWeekPilot;
-        for (const p of players.values()) {
-          for (const cat of ['amador', 'profissional']) {
-            const c = p.categories[cat], sc = summary.categories[cat];
-            if (c.bestLapMs) sc.bestLapTop = rankingTopUpsert(sc.bestLapTop, { name: p.name, ms: c.bestLapMs }, rankingByBestLap);
-            if (c.titles) sc.titlesTop = rankingTopUpsert(sc.titlesTop, { name: p.name, count: c.titles }, rankingByTitles);
-            if (c.week.weekStart === summary.weekStart && c.week.points > 0) {
-              sc.weekTop.push({ name: p.name, points: c.week.points, bestLapMs: c.week.bestLapMs });
-              if (c.week.bestLapMs && (!sc.weekBestLap || c.week.bestLapMs < sc.weekBestLap.ms)) {
-                sc.weekBestLap = { name: p.name, ms: c.week.bestLapMs };
-              }
-            }
-          }
-        }
-        for (const cat of ['amador', 'profissional']) {
-          const sc = summary.categories[cat];
-          sc.bestLap = sc.bestLapTop[0] || null;
-          sc.titles = sc.titlesTop[0] || null;
-          sc.weekTop.sort((a, b) => b.points - a.points);
-          sc.weekTop = sc.weekTop.slice(0, 5);
-          sc.weekLeader = rankingWeekLeader(sc);
-        }
+        const base = rankingCloseWeekIfNeeded(summary, now).summary;
+        summary = rankingRebuildSummary(base, [...players.values()]);
         return JSON.parse(JSON.stringify(summary));
       }
     };
@@ -1438,37 +1403,92 @@
     const writeDoc = (path, data, exists) => ({ update: { name: docName(path),
       fields: Object.fromEntries(Object.entries(data).map(([k, v]) => [k, fsEncode(v)])) },
       ...(exists === undefined ? {} : { currentDocument: { exists } }) });
+    // escrita parcial: só os campos nomeados mudam; o resto do documento
+    // (ex.: categories do resumo) não é reescrito com cópia velha
+    const writeDocMask = (path, data, fields) => ({ update: { name: docName(path),
+      fields: Object.fromEntries(fields.map(k => [k, fsEncode(data[k])])) },
+      updateMask: { fieldPaths: fields } });
+    const fetchPlayers = async (token) => {
+      const out = [];
+      let pageToken = '';
+      do {
+        const list = await fsFetch('/players?pageSize=100'
+          + (pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''),
+          {}, token);
+        out.push(...(list.documents || []).map(fsDocData).filter(Boolean));
+        pageToken = list.nextPageToken || '';
+      } while (pageToken);
+      return out;
+    };
+    // resumo SEMPRE reconstruído dos jogadores: upsert no resumo gravado
+    // preservava entrada velha de quem não enviou depois do reset
+    // (título/volta/pontos errados com updatedAt novo)
+    const rebuildWith = (base, players, replacement, removeName) =>
+      rankingRebuildSummary(base, (players || [])
+        .filter(pl => pl.name !== removeName && (!replacement || pl.name !== replacement.name))
+        .concat(replacement ? [replacement] : []));
+    const stable = (v) => Array.isArray(v) ? '[' + v.map(stable).join(',') + ']'
+      : v && typeof v === 'object'
+        ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}'
+        : JSON.stringify(v);
     return {
       async getSummary(now = Date.now()) {
         let summary = null;
         try { summary = fsDocData(await fsFetch('/public/summary')); }
         catch (e) { if (!/NOT_FOUND|404/.test(e.message)) throw e; }
         const closed = rankingCloseWeekIfNeeded(summary, now);
-        // quadro sempre conferido contra os jogadores: título nenhum fica
+        // quadro sempre reconstruído dos jogadores: título nenhum fica
         // de fora do top 3 por não ter enviado resultado depois de um reset
-        try {
-          const list = await fsFetch('/players?pageSize=100');
-          const players = (list.documents || []).map(fsDocData).filter(Boolean);
-          if (players.length) closed.summary = rankingRebuildSummary(closed.summary, players);
-        } catch (e) { /* sem lista: vale o resumo gravado */ }
-        if (closed.archives.length || !summary) {
-          const auth = await ensureAuth();
-          await transact(auth.idToken, ['public/summary'], (get) => {
-            const again = rankingCloseWeekIfNeeded(get('public/summary'), now);
-            return [...again.archives.map(a => writeDoc(`weeks/${a.weekStart}_${a.category}`, a, false)),
-              writeDoc('public/summary', again.summary)];
-          }).catch(() => {}); // outro aparelho pode ter fechado primeiro
-          return closed.summary;
+        let players = null;
+        try { players = await fetchPlayers(); }
+        catch (e) {
+          try { players = await fetchPlayers((await ensureAuth()).idToken); }
+          catch (e2) { /* sem lista: vale o resumo gravado */ }
+        }
+        if (players && players.length) closed.summary = rankingRebuildSummary(closed.summary, players);
+        // se o resumo GRAVADO diverge do reconstruído, grava o corrigido:
+        // sem isso o documento continuava errado (só a tela mascarava) e
+        // qualquer leitura direta do summary via título/pontos velhos
+        const storedCats = summary && summary.categories
+          ? Object.fromEntries(['amador', 'profissional'].map(cat =>
+              [cat, rankingNormalizeSummaryCat(summary.categories[cat])])) : null;
+        const diverged = !summary || closed.archives.length
+          || (players && players.length && stable(storedCats) !== stable(closed.summary.categories));
+        if (diverged) {
+          const healed = closed.summary;
+          try {
+            const auth = await ensureAuth();
+            await transact(auth.idToken, ['public/summary'], (get) => {
+              const fresh = get('public/summary');
+              // outro envio gravou depois da nossa leitura: não sobrescreve
+              // resumo mais novo com reconstrução de lista antiga
+              if (fresh && (fresh.updatedAt || 0) > (healed.updatedAt || 0)
+                  && !closed.archives.length) return [];
+              const again = rankingCloseWeekIfNeeded(fresh, now);
+              const out = { ...healed, weekStart: again.summary.weekStart,
+                lastWeekPilot: again.summary.lastWeekPilot,
+                stats: { visits: 0, races: 0, ...(healed.stats || {}), ...(fresh && fresh.stats || {}) } };
+              out.stats.visits = Math.max((healed.stats || {}).visits || 0, (fresh && fresh.stats || {}).visits || 0);
+              out.stats.races = Math.max((healed.stats || {}).races || 0, (fresh && fresh.stats || {}).races || 0);
+              return [...again.archives.map(a => writeDoc(`weeks/${a.weekStart}_${a.category}`, a, false)),
+                writeDoc('public/summary', out)];
+            });
+          } catch (e) { /* outro aparelho pode ter corrigido primeiro */ }
         }
         return closed.summary;
       },
       async bumpStat(field, now = Date.now()) {
         const auth = await ensureAuth();
         await transact(auth.idToken, ['public/summary'], (get) => {
-          const sum = get('public/summary') || rankingEmptySummary(now);
-          const stats = { visits: 0, races: 0, ...(sum.stats || {}) };
+          const sum = get('public/summary');
+          const stats = { visits: 0, races: 0, ...((sum && sum.stats) || {}) };
           stats[field] = (stats[field] || 0) + 1;
-          return [writeDoc('public/summary', { ...sum, stats, updatedAt: now })];
+          if (!sum) return [writeDoc('public/summary',
+            { ...rankingEmptySummary(now), stats, updatedAt: now })];
+          // só stats+updatedAt: reescrever o documento inteiro com a cópia
+          // lida perpetuava categories velhas com carimbo novo
+          return [writeDocMask('public/summary', { stats, updatedAt: now },
+            ['stats', 'updatedAt'])];
         });
       },
       async register(name, pin, now = Date.now()) {
@@ -1505,6 +1525,8 @@
         const err = rankingValidateResult(r);
         if (err) throw new Error(err);
         const auth = await ensureAuth();
+        let playersBefore = null;
+        try { playersBefore = await fetchPlayers(auth.idToken); } catch (e) { /* sem lista: upsert de reserva */ }
         let outSummary = null, duplicate = false;
         // results/{id} não entra no batchGet: as regras negam leitura da
         // auditoria ao jogador (só admin lê) e isso derrubava o envio todo
@@ -1517,11 +1539,13 @@
             const last = player.lastSubmitAt || 0;
             if (last && now - last < RANKING_MIN_GAP_MS[r.kind]) throw new Error('envio rápido demais, aguarde');
             const applied = rankingApplyResult(player, get('public/summary'), r, now);
-            outSummary = applied.summary;
+            outSummary = playersBefore
+              ? rebuildWith(applied.summary, playersBefore, applied.player, null)
+              : applied.summary;
             return [...applied.archives.map(a => writeDoc(`weeks/${a.weekStart}_${a.category}`, a, false)),
               writeDoc(`players/${key}`, applied.player, true),
               writeDoc(`results/${r.resultId}`, { ...r, playerKey: key, at: now }, false),
-              writeDoc('public/summary', applied.summary)];
+              writeDoc('public/summary', outSummary)];
           });
         } catch (e) {
           // FAILED_PRECONDITION também é conflito de gravação simultânea:
@@ -1546,31 +1570,45 @@
       async moderate(name, action, now = Date.now()) {
         if (!rankingAdminToken) throw new Error('faça login de admin primeiro');
         const key = rankingPlayerKey(name);
+        let playersBefore = null;
+        try { playersBefore = await fetchPlayers(rankingAdminToken); } catch (e) { /* sem lista: filtro de reserva */ }
         let outSummary = null;
         await transact(rankingAdminToken, [`players/${key}`, 'public/summary'], (get) => {
           const player = get(`players/${key}`);
           if (!player) throw new Error('jogador não encontrado');
+          if (action !== 'remove' && action !== 'reset') throw new Error('ação inválida');
           const closed = rankingCloseWeekIfNeeded(get('public/summary'), now);
-          const s = closed.summary;
-          for (const cat of ['amador', 'profissional']) {
-            const sc = s.categories[cat];
-            sc.weekTop = sc.weekTop.filter(e => e.name !== player.name);
-            if (sc.weekBestLap && sc.weekBestLap.name === player.name) sc.weekBestLap = null;
-            sc.bestLapTop = (sc.bestLapTop || []).filter(e => e.name !== player.name);
-            sc.titlesTop = (sc.titlesTop || []).filter(e => e.name !== player.name);
-            sc.bestLap = sc.bestLapTop[0] || null;
-            sc.titles = sc.titlesTop[0] || null;
-            sc.weekLeader = rankingWeekLeader(sc);
+          const resetPlayer = action === 'reset'
+            ? { ...rankingEmptyPlayer(player.name, player.ownerUid, player.createdAt, player.pinSalt),
+                updatedAt: now } : null;
+          let s;
+          if (playersBefore) {
+            s = rebuildWith(closed.summary, playersBefore, resetPlayer,
+              action === 'remove' ? player.name : null);
+          } else {
+            s = closed.summary;
+            for (const cat of ['amador', 'profissional']) {
+              const sc = s.categories[cat];
+              sc.weekTop = sc.weekTop.filter(e => e.name !== player.name);
+              if (sc.weekBestLap && sc.weekBestLap.name === player.name) sc.weekBestLap = null;
+              sc.bestLapTop = (sc.bestLapTop || []).filter(e => e.name !== player.name);
+              sc.titlesTop = (sc.titlesTop || []).filter(e => e.name !== player.name);
+              sc.bestLap = sc.bestLapTop[0] || null;
+              sc.titles = sc.titlesTop[0] || null;
+              sc.weekLeader = rankingWeekLeader(sc);
+            }
           }
+          s.updatedAt = now;
           outSummary = s;
-          const writes = [writeDoc('public/summary', s)];
+          const writes = [...closed.archives.map(a =>
+              writeDoc(`weeks/${a.weekStart}_${a.category}`, a, false)),
+            writeDoc('public/summary', s)];
           if (action === 'remove') {
             writes.push({ delete: docName(`players/${key}`) },
               { delete: docName(`players/${key}/private/auth`) });
-          } else if (action === 'reset') {
-            writes.push(writeDoc(`players/${key}`,
-              { ...rankingEmptyPlayer(player.name, player.ownerUid, player.createdAt, player.pinSalt), updatedAt: now }, true));
-          } else throw new Error('ação inválida');
+          } else {
+            writes.push(writeDoc(`players/${key}`, resetPlayer, true));
+          }
           return writes;
         });
         return outSummary;
