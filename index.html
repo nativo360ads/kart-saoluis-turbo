@@ -616,7 +616,7 @@
   <!-- LOBBY -->
   <div id="lobby" class="screen show">
     <div class="card">
-     <section class="lobby-step" id="lobby-step-home" aria-label="Anfitriões e ranking">
+     <section class="lobby-step" id="lobby-step-home" aria-label="Campeão da semana e ranking">
       <div class="poster-wrap">
         <img id="cfg-poster-img" class="poster" src="capa_kart_saoluis_turbo.jpg" alt="Kart São Luís">
         <div class="poster-title" id="game-title-overlay">🏁 Kart São Luís Turbo</div>
@@ -624,9 +624,6 @@
 
       <div class="owner-hero">
         <div class="owner-photo-wrap"><img id="cfg-owner-photo" src="casal_recorte.png" alt="Sales e Kássia"></div>
-        <div id="cfg-owner-name" class="owner-name">Sales & Kássia</div>
-        <div id="cfg-owner-caption" class="owner-caption">Anfitriões do GP. Te esperamos no grid!</div>
-        <div id="cfg-owner-contacts" class="owner-contacts"></div>
       </div>
 
       <a id="sponsor-bar" class="sponsor-bar" href="#" target="_blank" rel="noopener"><span id="sponsor-bar-text"></span></a>
@@ -1268,6 +1265,16 @@
   const RANKING_AUTH_KEY = 'kart_turbo_ranking_auth_v1';
   const RANKING_SUMMARY_CACHE_KEY = 'kart_turbo_ranking_summary_v1';
   let rankingSummary = null;
+  // nunca deixa a tela regredir: resposta velha que chega atrasada
+  // (buscas simultâneas ao abrir/focar/terminar corrida) é descartada
+  function setRankingSummary(summary) {
+    if (!summary) return false;
+    if (rankingSummary && (summary.updatedAt || 0) < (rankingSummary.updatedAt || 0)) return false;
+    rankingSummary = summary;
+    storage.set(RANKING_SUMMARY_CACHE_KEY, JSON.stringify({ at: Date.now(), summary }));
+    renderWeekPilot();
+    return true;
+  }
   let rankingBackendCache = null;
   let rankingAdminToken = '';
   const rankingEnabled = () => !!(appConfig.rankingEnabled && appConfig.firebase
@@ -1534,16 +1541,13 @@
   }
   async function refreshRankingSummary(force = false) {
     if (!rankingEnabled()) { rankingSummary = null; rankingStatus(''); return null; }
-    const cached = readJson(RANKING_SUMMARY_CACHE_KEY, null);
-    // quadro nunca fica velho: cache só pinta a tela na hora,
-    // mas a busca fresca no servidor acontece sempre
-    if (cached && !rankingSummary) { rankingSummary = cached.summary; renderWeekPilot(); }
+    // sem pintar cache velho: a tela só mostra o que veio fresco do
+    // servidor nesta abertura; cache é só reserva se estiver offline
     try {
-      rankingSummary = await rankingBackend().getSummary();
-      storage.set(RANKING_SUMMARY_CACHE_KEY, JSON.stringify({ at: Date.now(), summary: rankingSummary }));
-      renderWeekPilot();
+      setRankingSummary(await rankingBackend().getSummary());
     } catch (e) {
-      if (cached) rankingSummary = cached.summary; // offline: mostra o último resumo
+      const cached = readJson(RANKING_SUMMARY_CACHE_KEY, null);
+      if (!rankingSummary && cached) { rankingSummary = cached.summary; renderWeekPilot(); }
     }
     return rankingSummary;
   }
@@ -1592,10 +1596,7 @@
         }
         try {
           const out = await rankingBackend().submit(r);
-          if (out.summary) {
-            rankingSummary = out.summary;
-            storage.set(RANKING_SUMMARY_CACHE_KEY, JSON.stringify({ at: Date.now(), summary: rankingSummary }));
-          }
+          if (out.summary) setRankingSummary(out.summary);
           drop();
           lastSentAt = Date.now();
           storage.set(RANKING_LAST_SENT_KEY, String(lastSentAt));
@@ -1622,7 +1623,7 @@
       }
       renderWeekPilot();
       // terminou e registrou: quadro fresco na tela, sem fechar/abrir
-      if (!readJson(RANKING_QUEUE_KEY, []).length) refreshRankingSummary(true);
+      if (!readJson(RANKING_QUEUE_KEY, []).length) await refreshRankingSummary(true);
     } finally { rankingFlushing = false; }
   }
 
@@ -4563,21 +4564,6 @@
     if (c.invitation) $('cfg-invitation').textContent = c.invitation; else $('cfg-invitation').innerHTML = defaultInvitationHtml;
     $('cfg-owner-photo').src = c.ownerPhotoSrc;
     $('cfg-owner-photo').alt = c.ownerName;
-    $('cfg-owner-name').textContent = c.ownerName;
-    $('cfg-owner-caption').textContent = c.ownerCaption;
-
-    const contacts = $('cfg-owner-contacts');
-    contacts.innerHTML = '';
-    const addContact = (label, href) => {
-      const a = document.createElement('a');
-      a.textContent = label; a.href = href; a.target = '_blank'; a.rel = 'noopener';
-      contacts.appendChild(a);
-    };
-    const zap = (c.whatsapp || '').replace(/\D/g, '');
-    if (zap) addContact('WhatsApp', `https://wa.me/${zap.length <= 11 ? '55' + zap : zap}`);
-    const insta = (c.instagram || '').replace(/^@/, '').trim();
-    if (insta) addContact('@' + insta, `https://instagram.com/${encodeURIComponent(insta)}`);
-    if (c.address) addContact('📍 Como chegar', `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}`);
 
     document.querySelectorAll('.btn-leo-cta[data-origem]').forEach(a => { a.href = buildLeoUrl(a.dataset.origem); });
     renderSponsor();
@@ -4753,7 +4739,7 @@
       status.textContent = 'Moderando...';
       await rankingBackend().adminLogin($('cfgAdminEmail').value.trim(), $('cfgAdminPassword').value);
       $('cfgAdminPassword').value = '';
-      rankingSummary = await rankingBackend().moderate(name, action);
+      setRankingSummary(await rankingBackend().moderate(name, action));
       storage.set(RANKING_SUMMARY_CACHE_KEY, JSON.stringify({ at: Date.now(), summary: rankingSummary }));
       renderWeekPilot();
       status.textContent = `✅ ${name} ${action === 'remove' ? 'removido' : 'zerado'} do ranking.`;
