@@ -1144,6 +1144,36 @@
     s.updatedAt = now;
     return { player: p, summary: s, archives: closed.archives };
   }
+  // reconstrói o quadro a partir dos documentos dos jogadores: o resumo
+  // gravado só recebia quem enviava resultado depois do último reset, então
+  // títulos antigos (ex.: Wlenian 4 no João Salem) sumiam do top 3 e o
+  // weekLeader ficava com pontos velhos (+2 do bônus antigo)
+  function rankingRebuildSummary(summary, players) {
+    const s = summary && summary.categories ? JSON.parse(JSON.stringify(summary)) : rankingEmptySummary();
+    for (const cat of ['amador', 'profissional']) {
+      const sc = rankingEmptySummaryCat();
+      for (const pl of players || []) {
+        const c = pl && pl.categories && pl.categories[cat];
+        if (!pl.name || !c) continue;
+        if (c.bestLapMs) sc.bestLapTop = rankingTopUpsert(sc.bestLapTop, { name: pl.name, ms: c.bestLapMs }, rankingByBestLap);
+        if (c.titles) sc.titlesTop = rankingTopUpsert(sc.titlesTop, { name: pl.name, count: c.titles }, rankingByTitles);
+        const w = c.week || {};
+        if (w.weekStart === s.weekStart && w.points > 0) {
+          sc.weekTop.push({ name: pl.name, points: w.points, bestLapMs: w.bestLapMs || 0 });
+          if (w.bestLapMs && (!sc.weekBestLap || w.bestLapMs < sc.weekBestLap.ms)) sc.weekBestLap = { name: pl.name, ms: w.bestLapMs };
+        }
+      }
+      sc.bestLap = sc.bestLapTop[0] || null;
+      sc.titles = sc.titlesTop[0] || null;
+      sc.weekTop.sort((a, b) => b.points - a.points || (a.bestLapMs || Infinity) - (b.bestLapMs || Infinity));
+      sc.weekTop = sc.weekTop.slice(0, 5);
+      sc.weekLeader = rankingWeekLeader(sc);
+      s.categories[cat] = sc;
+    }
+    const newestPlayer = Math.max(0, ...(players || []).map(pl => pl.updatedAt || 0));
+    s.updatedAt = Math.max(s.updatedAt || 0, newestPlayer);
+    return s;
+  }
   async function rankingPinHash(pin, salt) {
     const text = `kart-ranking:${salt}:${pin}`;
     if (typeof crypto !== 'undefined' && crypto.subtle) {
@@ -1269,6 +1299,7 @@
   // (buscas simultâneas ao abrir/focar/terminar corrida) é descartada
   function setRankingSummary(summary) {
     if (!summary) return false;
+    summary.updatedAt = Math.min(summary.updatedAt || 0, Date.now() + 300000);
     if (rankingSummary && (summary.updatedAt || 0) < (rankingSummary.updatedAt || 0)) return false;
     rankingSummary = summary;
     storage.set(RANKING_SUMMARY_CACHE_KEY, JSON.stringify({ at: Date.now(), summary }));
@@ -1375,7 +1406,7 @@
        existia); se outro aparelho gravar no meio, o commit falha e tentamos
        de novo relendo — mesmo efeito prático da transação. */
     async function transact(token, paths, buildWrites) {
-      for (let attempt = 0; attempt < 3; attempt++) {
+      for (let attempt = 0; attempt < 6; attempt++) {
         const got = await fsFetch(':batchGet', { method: 'POST',
           body: JSON.stringify({ documents: paths.map(docName) }) }, token);
         const docs = {}, versions = {};
@@ -1399,7 +1430,8 @@
           return writes;
         } catch (e) {
           const conflict = e.status === 409 || /ABORTED|FAILED_PRECONDITION/.test(e.code || '');
-          if (!conflict || attempt === 2) throw e;
+          if (!conflict || attempt === 5) throw e;
+          await new Promise(r => setTimeout(r, 300 * (attempt + 1) + Math.random() * 300));
         }
       }
     }
@@ -1412,6 +1444,13 @@
         try { summary = fsDocData(await fsFetch('/public/summary')); }
         catch (e) { if (!/NOT_FOUND|404/.test(e.message)) throw e; }
         const closed = rankingCloseWeekIfNeeded(summary, now);
+        // quadro sempre conferido contra os jogadores: título nenhum fica
+        // de fora do top 3 por não ter enviado resultado depois de um reset
+        try {
+          const list = await fsFetch('/players?pageSize=100');
+          const players = (list.documents || []).map(fsDocData).filter(Boolean);
+          if (players.length) closed.summary = rankingRebuildSummary(closed.summary, players);
+        } catch (e) { /* sem lista: vale o resumo gravado */ }
         if (closed.archives.length || !summary) {
           const auth = await ensureAuth();
           await transact(auth.idToken, ['public/summary'], (get) => {
@@ -1485,8 +1524,15 @@
               writeDoc('public/summary', applied.summary)];
           });
         } catch (e) {
-          if (e.code === 'FAILED_PRECONDITION') duplicate = true; // resultId já gravado
-          else throw e;
+          // FAILED_PRECONDITION também é conflito de gravação simultânea:
+          // só é duplicado se o envio deste resultado já caiu no jogador,
+          // senão relança e a fila tenta de novo (título nunca some calado)
+          if (e.code === 'FAILED_PRECONDITION' && r.queuedAt) {
+            let pl = null;
+            try { pl = fsDocData(await fsFetch(`/players/${key}`, {}, auth.idToken)); } catch (e2) {}
+            if (pl && (pl.lastSubmitAt || 0) >= r.queuedAt) duplicate = true;
+            else throw e;
+          } else throw e;
         }
         return { duplicate, summary: outSummary };
       },
@@ -1553,6 +1599,7 @@
   }
   function queueRankingResult(result) {
     if (!rankingEnabled()) return;
+    if (!result.queuedAt) result.queuedAt = Date.now();
     if (result.kind === 'race') rankingBackend().bumpStat('races').catch(() => {});
     const q = readJson(RANKING_QUEUE_KEY, []);
     if (!q.some(x => x.resultId === result.resultId)) q.push(result);
@@ -1573,6 +1620,11 @@
   let rankingFlushing = false;
   async function flushRankingQueue() {
     if (rankingFlushing || !rankingEnabled()) return;
+    // durante o campeonato segura as corridas na fila: o título entra
+    // primeiro, sem esperar o respiro de 15s depois da última corrida
+    const q0 = readJson(RANKING_QUEUE_KEY, []);
+    if (typeof champ !== 'undefined' && champ && !window.__kartChampDone
+        && q0.length && !q0.some(x => x.kind === 'championship')) return;
     rankingFlushing = true;
     try {
       let q = readJson(RANKING_QUEUE_KEY, []);
@@ -4094,6 +4146,14 @@
       $('res-pos').textContent = `${myPos}º de ${entries.length}  (+${POINTS[myPos - 1] || 0} pts)`;
       renderChampTable();
       const last = champ.stage >= CHAMP_STAGES.length - 1;
+      // título entra na fila já no resultado da final: fechar o jogo
+      // antes de tocar em "Ver o campeão" não pode perder o título
+      if (last && standings()[0] && standings()[0].me) {
+        queueRankingResult({ resultId: `champ-${champ.id || Date.now()}`,
+          kind: 'championship', name: player.name, category: currentCat(),
+          bestLapMs: Math.round(champ.bestLap), totalMs: Math.round(champ.totalMs),
+          position: 1, raceBestLap: false, champWin: true });
+      }
       $('btnRestart').textContent = last ? '🏆 Ver o campeão' : `▶ Próxima etapa: ${CHAMP_STAGES[champ.stage + 1].name}`;
       nextAction = last ? showChampion : () => { champ.stage++; startRace(); };
     } else {
@@ -4163,7 +4223,7 @@
       storage.set(recKey('titles', cat), String(getTitles(cat) + 1));   // título é da categoria
       storage.set(recKey('titlesHolder', cat), player.name);
       addWeekResult({ champWin: true });
-      queueRankingResult({ resultId: `champ-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+      queueRankingResult({ resultId: `champ-${champ.id || Date.now()}`,
         kind: 'championship', name: player.name, category: cat,
         bestLapMs: Math.round(champ.bestLap), totalMs: Math.round(champ.totalMs),
         position: 1, raceBestLap: false, champWin: true });
@@ -4180,10 +4240,13 @@
     nextAction = startChampionship;
     $('result').scrollTop = 0;
     updateBestLine();
+    window.__kartChampDone = true;
+    flushRankingQueue();
   }
 
   function startChampionship() {
-    champ = { stage: 0, roster: null, points: {}, totalMs: 0, bestLap: Infinity, overtakes: 0, level, rivalWinStage: Math.random() < 0.5 ? 1 : 2 };
+    champ = { stage: 0, roster: null, points: {}, totalMs: 0, bestLap: Infinity, overtakes: 0, level, rivalWinStage: Math.random() < 0.5 ? 1 : 2, id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}` };
+    window.__kartChampDone = false;
     startRace();
   }
 
@@ -4209,6 +4272,8 @@
     $('controls').style.display = 'none';
     clearToast();
     updateBestLine();
+    window.__kartChampDone = true;
+    flushRankingQueue();
     showLobbyStep('home');
     $('lobby').classList.add('show');
   }
