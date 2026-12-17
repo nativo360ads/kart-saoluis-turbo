@@ -487,8 +487,63 @@
     #lobby-step-home .invitation { font-size: 11px; line-height: 1.3; margin-bottom: 6px; }
     #lobby-step-home .btn-play-home { position: sticky; bottom: 6px; margin-top: 0; padding: 14px; font-size: 19px; box-shadow: 0 -6px 18px rgba(0,0,0,.55); }
 
+    /* Campeão da Semana — herói limpo (Sales, 17/12): título claro, nome
+       gigante, pts e melhor volta legíveis, nada cortado nem sobreposto */
+    #lobby-step-home .poster { height: clamp(84px, 11dvh, 116px); }
+    #lobby-step-home .week-pilot {
+      flex: none; flex-wrap: wrap; height: auto; min-height: 0;
+      align-items: center; gap: 10px 12px;
+      padding: 12px 14px 10px; margin-bottom: 4px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(250,204,21,.20), rgba(11,20,48,.55) 62%);
+    }
+    #lobby-step-home .week-pilot::before { display: none; }
+    #lobby-step-home .week-photo, #lobby-step-home .week-silhouette {
+      width: 64px; height: 64px; margin: 0; border-radius: 14px;
+    }
+    #lobby-step-home .week-info { flex: 1; min-width: 0; margin: 0; }
+    #lobby-step-home .week-title {
+      font-size: 12.5px; font-weight: 900; letter-spacing: 1.6px;
+      color: var(--primary); text-transform: uppercase; line-height: 1.2;
+    }
+    #lobby-step-home .week-name {
+      margin: 1px 0 6px; font-size: clamp(27px, 8vw, 34px); font-weight: 900;
+      font-style: italic; text-transform: uppercase; color: #fff;
+      line-height: 1.02; white-space: normal; overflow: visible;
+      text-overflow: clip; overflow-wrap: anywhere;
+      text-shadow: 0 2px 10px rgba(0,0,0,.55);
+    }
+    #lobby-step-home .week-stats { display: flex; gap: 8px; }
+    #lobby-step-home .week-stat {
+      flex: 1; min-width: 0; padding: 5px 9px; border-radius: 10px;
+      background: rgba(5,8,22,.45); border: 1px solid rgba(250,204,21,.35);
+    }
+    #lobby-step-home .week-stat strong {
+      display: block; font-size: 19px; font-weight: 900; color: #fff;
+      line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    #lobby-step-home .week-stat span {
+      display: block; font-size: 9.5px; font-weight: 800; letter-spacing: .6px;
+      text-transform: uppercase; color: #fde68a; white-space: nowrap;
+    }
+    #lobby-step-home .week-meta {
+      margin-top: 5px; font-size: 11px; font-weight: 700; color: #cbd5e1;
+      line-height: 1.3; white-space: normal; overflow: visible; text-overflow: clip;
+    }
+    #lobby-step-home .week-prize {
+      flex: 1 1 100%; margin-top: 2px; padding-top: 7px; text-align: center;
+      border-top: 1px solid rgba(250,204,21,.22);
+      font-size: 10.5px; font-weight: 700; color: var(--muted);
+      line-height: 1.3; white-space: normal; overflow: visible; text-overflow: clip;
+    }
+    #lobby-step-home .week-prize:empty { display: none; }
+    #lobby-step-home .week-legend {
+      font-size: 10px; margin-bottom: 6px; line-height: 1.35;
+      white-space: normal; overflow: visible; text-overflow: clip;
+    }
+
     @media (max-height: 720px) {
-      #lobby-step-home .poster { height: 175px; }
+      #lobby-step-home .poster { height: clamp(72px, 11dvh, 96px); }
       .poster-title { font-size: 13px; padding: 6px 9px; }
       .top3-grid { min-height: 118px; }
       .top3-list li { padding: 5px 6px; font-size: 12px; }
@@ -553,17 +608,21 @@
 
       <a id="sponsor-bar" class="sponsor-bar" href="#" target="_blank" rel="noopener"><span id="sponsor-bar-text"></span></a>
 
-      <div class="week-pilot" id="week-pilot" aria-label="Piloto da semana">
-        <img class="week-photo" id="week-photo" alt="Foto do piloto da semana" style="display:none">
+      <div class="week-pilot" id="week-pilot" aria-label="Campeão da semana">
+        <img class="week-photo" id="week-photo" alt="Foto do campeão da semana" style="display:none">
         <div class="week-silhouette" id="week-silhouette" aria-hidden="true"><svg width="40" height="34" viewBox="0 0 40 34" fill="none"><path d="M4 26c0-10 6-20 16-20s16 8 16 18v2H24l-3-7H9l-1 7H4z" fill="#facc15" opacity="0.85"/><rect x="9" y="15" width="15" height="5" rx="2.5" fill="#0b1430"/><rect x="3" y="26" width="34" height="3.5" rx="1.75" fill="#0b1430" opacity="0.8"/></svg></div>
         <div class="week-info">
-          <div class="week-title">🏆 Piloto da semana</div>
+          <div class="week-title">🏆 Campeão da semana</div>
           <div class="week-name" id="week-name">Pode ser você!</div>
-          <div class="week-meta" id="week-meta">Faça a melhor volta da semana</div>
-          <div class="week-prize" id="week-prize"></div>
+          <div class="week-stats">
+            <div class="week-stat"><strong id="week-pts">—</strong><span>pts na semana</span></div>
+            <div class="week-stat"><strong id="week-lap">—</strong><span>melhor volta</span></div>
+          </div>
+          <div class="week-meta" id="week-meta">João Salem + Circuito de Rua</div>
         </div>
+        <div class="week-prize" id="week-prize"></div>
       </div>
-      <p class="week-legend">Piloto da Semana: campeonato vencido 3 pts • corrida vencida 1 pt, de segunda a sábado.</p>
+      <p class="week-legend">Campeonato vencido: 3 pts • Corrida vencida: 1 pt • Segunda a sábado</p>
 
       <div class="home-ranking-head">
         <div class="home-ranking-title">🔥 Ranking para destronar</div>
@@ -4416,15 +4475,20 @@
       summaryLeader = summaryCat && summaryCat.weekLeader;
     $('week-name').textContent = (summaryLeader && summaryLeader.name)
       || name || (!rankingEnabled() && pts > 0 && myName ? myName : 'Pode ser você!');
-    const meta = [appConfig.weekPilotCategory, appConfig.weekPilotBestLap ? `melhor volta ${appConfig.weekPilotBestLap}` : '']
-      .map(v => (v || '').trim()).filter(Boolean).join(' • ');
+    // herói limpo: pts e melhor volta em destaque, contexto curto embaixo
+    const cfgLap = (appConfig.weekPilotBestLap || '').trim();
+    $('week-pts').textContent = summaryLeader ? summaryLeader.points
+      : !rankingEnabled() && pts > 0 ? pts : '—';
+    $('week-lap').textContent = summaryLeader && summaryLeader.bestLapMs
+      ? fmtTime(summaryLeader.bestLapMs)
+      : name && cfgLap ? cfgLap : '—';
     $('week-meta').textContent = summaryLeader
-      ? `${summaryLeader.geral ? 'Geral — João Salem + Rua' : CATEGORIES[level]} • ${summaryLeader.points} pts na semana${summaryLeader.bestLapMs ? ` • melhor volta João Salem ${fmtTime(summaryLeader.bestLapMs)}` : ''}`
+      ? (summaryLeader.geral ? 'João Salem + Circuito de Rua' : CATEGORIES[level])
       : name
-      ? (meta || 'Líder da semana')
+      ? ((appConfig.weekPilotCategory || '').trim() || 'Líder da semana')
       : !rankingEnabled() && pts > 0
-        ? `${pts} pts na semana • ${week.champWins} campeonato${week.champWins === 1 ? '' : 's'} • ${week.raceBestLaps} melhor${week.raceBestLaps === 1 ? '' : 'es'} volta${week.raceBestLaps === 1 ? '' : 's'}`
-        : 'Campeonato 3 pts • corrida vencida 1 pt • desempate na melhor volta do João Salem';
+        ? `${week.champWins} campeonato${week.champWins === 1 ? '' : 's'} • ${week.raceBestLaps} melhor${week.raceBestLaps === 1 ? '' : 'es'} volta${week.raceBestLaps === 1 ? '' : 's'}`
+        : 'Vença campeonatos e corridas para liderar a semana';
     const prize = $('week-prize');
     prize.innerHTML = '';
     const prizeText = (appConfig.weekPilotPrize || '').trim();
