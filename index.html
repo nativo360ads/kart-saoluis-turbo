@@ -489,17 +489,22 @@
 
     /* Campeão da Semana — herói limpo (Sales, 17/12): título claro, nome
        gigante, pts e melhor volta legíveis, nada cortado nem sobreposto */
-    #lobby-step-home .poster { height: clamp(84px, 11dvh, 116px); }
+    /* capa enquadrada nos anfitriões: recorte sobe para os rostos ficarem
+       livres; nome deles fica abaixo da foto, sem sobreposição */
+    #lobby-step-home .poster { height: clamp(84px, 11dvh, 116px); object-position: center 16%; }
+    #lobby-step-home .poster-wrap { margin-bottom: 6px; }
+    #lobby-step-home .owner-hero { position: static; margin-top: 0; }
+    #lobby-step-home .owner-name { margin-top: 0; }
     #lobby-step-home .week-pilot {
       flex: none; flex-wrap: wrap; height: auto; min-height: 0;
       align-items: center; gap: 10px 12px;
-      padding: 12px 14px 10px; margin-bottom: 4px;
+      padding: 14px 14px 12px; margin-bottom: 4px;
       border-radius: 16px;
       background: linear-gradient(135deg, rgba(250,204,21,.20), rgba(11,20,48,.55) 62%);
     }
     #lobby-step-home .week-pilot::before { display: none; }
     #lobby-step-home .week-photo, #lobby-step-home .week-silhouette {
-      width: 64px; height: 64px; margin: 0; border-radius: 14px;
+      width: 72px; height: 72px; margin: 0; border-radius: 16px;
     }
     #lobby-step-home .week-info { flex: 1; min-width: 0; margin: 0; }
     #lobby-step-home .week-title {
@@ -507,7 +512,7 @@
       color: var(--primary); text-transform: uppercase; line-height: 1.2;
     }
     #lobby-step-home .week-name {
-      margin: 1px 0 6px; font-size: clamp(27px, 8vw, 34px); font-weight: 900;
+      margin: 1px 0 6px; font-size: clamp(30px, 8.5vw, 38px); font-weight: 900;
       font-style: italic; text-transform: uppercase; color: #fff;
       line-height: 1.02; white-space: normal; overflow: visible;
       text-overflow: clip; overflow-wrap: anywhere;
@@ -537,6 +542,24 @@
       line-height: 1.3; white-space: normal; overflow: visible; text-overflow: clip;
     }
     #lobby-step-home .week-prize:empty { display: none; }
+    /* 2º e 3º separados embaixo do campeão, com distância do líder */
+    #lobby-step-home .week-runners {
+      flex: 1 1 100%; display: flex; flex-direction: column; gap: 5px;
+      margin-top: 4px; padding-top: 9px;
+      border-top: 1px solid rgba(250,204,21,.22);
+    }
+    #lobby-step-home .week-runners:empty { display: none; }
+    #lobby-step-home .week-runner {
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 10px; border-radius: 10px;
+      background: rgba(5,8,22,.38); border: 1px solid rgba(148,163,184,.22);
+      font-size: 13px; font-weight: 800; color: #e2e8f0;
+    }
+    #lobby-step-home .week-runner .wr-pos { font-size: 15px; }
+    #lobby-step-home .week-runner .wr-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: uppercase; }
+    #lobby-step-home .week-runner .wr-pts { font-variant-numeric: tabular-nums; color: #fff; white-space: nowrap; }
+    #lobby-step-home .week-runner .wr-gap { font-size: 10.5px; font-weight: 700; color: #94a3b8; white-space: nowrap; }
+
     #lobby-step-home .week-legend {
       font-size: 10px; margin-bottom: 6px; line-height: 1.35;
       white-space: normal; overflow: visible; text-overflow: clip;
@@ -620,6 +643,7 @@
           </div>
           <div class="week-meta" id="week-meta">João Salem + Circuito de Rua</div>
         </div>
+        <div class="week-runners" id="week-runners"></div>
         <div class="week-prize" id="week-prize"></div>
       </div>
       <p class="week-legend">Campeonato vencido: 3 pts • Corrida vencida: 1 pt • Segunda a sábado</p>
@@ -4456,6 +4480,7 @@
     // Piloto da Semana GERAL: soma os pontos dos dois campeonatos;
     // desempate pela melhor volta no João Salem
     let summaryLeader = null;
+    let weekGeral = [];
     if (rankingEnabled() && rankingSummary && rankingSummary.categories && rankingSummary.weekStart === rankingWeekStart()) {
       const merged = new Map();
       for (const cat of ['profissional', 'amador']) {
@@ -4469,6 +4494,7 @@
       }
       const geral = [...merged.values()].sort((a, b) =>
         b.points - a.points || (a.salemLap || Infinity) - (b.salemLap || Infinity));
+      weekGeral = geral;
       if (geral[0]) summaryLeader = { name: geral[0].name, points: geral[0].points, bestLapMs: geral[0].salemLap || 0, geral: true };
     }
     if (!summaryLeader && rankingSummary && rankingSummary.weekStart === rankingWeekStart())
@@ -4489,6 +4515,25 @@
       : !rankingEnabled() && pts > 0
         ? `${week.champWins} campeonato${week.champWins === 1 ? '' : 's'} • ${week.raceBestLaps} melhor${week.raceBestLaps === 1 ? '' : 'es'} volta${week.raceBestLaps === 1 ? '' : 's'}`
         : 'Vença campeonatos e corridas para liderar a semana';
+
+    // 2º e 3º bem separados embaixo, com pontuação e distância do líder
+    const runners = $('week-runners');
+    if (runners) {
+      runners.innerHTML = '';
+      const medals = ['🥈', '🥉'];
+      weekGeral.slice(1, 3).forEach((e, i) => {
+        const row = document.createElement('div');
+        row.className = 'week-runner';
+        const gap = weekGeral[0].points - e.points;
+        row.innerHTML = `<span class="wr-pos">${medals[i]}</span>`;
+        const nm = document.createElement('span'); nm.className = 'wr-name'; nm.textContent = e.name;
+        const pt = document.createElement('span'); pt.className = 'wr-pts'; pt.textContent = `${e.points} pts`;
+        const gp = document.createElement('span'); gp.className = 'wr-gap';
+        gp.textContent = gap > 0 ? `-${gap} do líder` : 'empatado';
+        row.append(nm, pt, gp);
+        runners.appendChild(row);
+      });
+    }
     const prize = $('week-prize');
     prize.innerHTML = '';
     const prizeText = (appConfig.weekPilotPrize || '').trim();
